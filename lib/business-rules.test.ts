@@ -1,4 +1,41 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getRecord: vi.fn(),
+  replacePayments: vi.fn(),
+  startRecord: vi.fn(),
+  updateRecord: vi.fn(),
+  replaceAdditionalServices: vi.fn(),
+  addPhotos: vi.fn(),
+  applyPromotion: vi.fn(),
+  deleteRecord: vi.fn(),
+  zeroPayment: vi.fn(),
+  revalidatePath: vi.fn(),
+  getCouponName: vi.fn(),
+  listCoupons: vi.fn(),
+  sendEmail: vi.fn()
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("./rpc/registros_servicio", () => ({
+  registrosServicioObtenerPorId: mocks.getRecord,
+  registrosServicioIniciar: mocks.startRecord,
+  registrosServicioActualizar: mocks.updateRecord,
+  registrosServicioAdicionalesReemplazar: mocks.replaceAdditionalServices,
+  registrosServicioFotosAgregar: mocks.addPhotos,
+  registrosServicioPromocionAplicar: mocks.applyPromotion,
+  registrosServicioEliminar: mocks.deleteRecord
+}));
+vi.mock("./rpc/pagos", () => ({
+  pagosReemplazarLista: mocks.replacePayments,
+  pagosRegistrarCeroAutomatico: mocks.zeroPayment
+}));
+vi.mock("./rpc/cupones", () => ({
+  cuponesObtenerPorId: mocks.getCouponName,
+  cuponesListarPorCliente: mocks.listCoupons
+}));
+vi.mock("./email/delivery", () => ({ sendNewServiceCompletedEmail: mocks.sendEmail }));
+
 import {
   buildReminderMessage,
   canTransitionStatus,
@@ -6,6 +43,8 @@ import {
   getCompletedByGroomer,
   hasGroomerConflict
 } from "./business-rules";
+import { savePayments } from "./pagos-actions";
+import { saveHoja } from "./registros-servicio-actions";
 
 const appData = {
   branches: [
@@ -84,6 +123,8 @@ const appData = {
 };
 
 describe("grooming business rules", () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it("allows only supported appointment lifecycle transitions", () => {
     expect(canTransitionStatus("scheduled", "confirmed")).toBe(true);
     expect(canTransitionStatus("confirmed", "checked_in")).toBe(true);
@@ -126,6 +167,33 @@ describe("grooming business rules", () => {
     expect(message).toContain("Max");
     expect(message).toContain("CONFIRMAR");
     expect(message).toContain("REPROGRAMAR");
+  });
+
+  it("rounds payment amounts to cents before comparing the total", async () => {
+    mocks.getRecord.mockResolvedValue({ data: { monto_final: "10.01" }, error: null });
+    mocks.replacePayments.mockResolvedValue({ data: {}, error: null });
+    const form = new FormData();
+    form.set("registro_servicio_id", "42");
+    form.set("pago_1", "10.005");
+
+    await expect(savePayments(form)).resolves.toEqual({ ok: true });
+    expect(mocks.replacePayments).toHaveBeenCalledWith({
+      p_registro_servicio_id: 42,
+      p_pagos: [{ metodo_pago_id: 1, monto: "10.005" }],
+      p_motivo: null
+    });
+  });
+
+  it("requires an intake signature before saving a service sheet", async () => {
+    const form = new FormData();
+    form.set("cita_id", "42");
+    form.set("servicio_id", "2");
+    form.set("peluquero_id", "3");
+    form.set("tamano_id", "1");
+    form.set("firma_ingreso_url", "  ");
+
+    await expect(saveHoja(form)).resolves.toEqual({ error: "Completa servicio, groomer, tamaño y firma de ingreso." });
+    expect(mocks.startRecord).not.toHaveBeenCalled();
   });
 
   it("summarizes completed work by groomer and branch", () => {
