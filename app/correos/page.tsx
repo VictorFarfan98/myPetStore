@@ -1,8 +1,8 @@
-import { AppShell } from "@/components/app-shell";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { clientesBuscarListar, clientesListar, clientesObtenerPorId } from "@/lib/rpc/clientes";
 import { notificacionesEmailListar } from "@/lib/rpc/notificaciones_email";
+import { requireBackOfficeAccess } from "@/lib/access";
 import nextDynamic from "next/dynamic";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +17,7 @@ function validDate(value?: string) {
 }
 
 export default async function CorreosPage({ searchParams }: { searchParams: Promise<{ page?: string; desde?: string; hasta?: string; cliente_id?: string; cliente_q?: string }> }) {
+  await requireBackOfficeAccess();
   const params = await searchParams;
   const pageSize = 25;
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
@@ -35,5 +36,5 @@ export default async function CorreosPage({ searchParams }: { searchParams: Prom
   const customerRows = [...customers.data.datos];
   if (selectedCustomer.data && !customerRows.some((customer) => customer.id === selectedCustomer.data?.id)) customerRows.unshift(selectedCustomer.data);
 
-  return <AppShell><PageContainer><PageHeader eyebrow="Comunicación" title="Historial de correos" description="Consulta las notificaciones enviadas al completar servicios y reintenta los envíos fallidos." /><EmailHistoryBrowser rows={notifications.data.datos} customers={customerRows} page={page} pageSize={pageSize} total={notifications.data.total} initialFrom={desde ?? ""} initialTo={hasta ?? ""} initialCustomerId={customerId} initialCustomerQuery={customerQuery} /></PageContainer></AppShell>;
+  return <PageContainer><PageHeader eyebrow="Comunicación" title="Historial de correos" description="Consulta las notificaciones enviadas al completar servicios y reintenta los envíos fallidos." /><EmailHistoryBrowser rows={notifications.data.datos} customers={customerRows} page={page} pageSize={pageSize} total={notifications.data.total} initialFrom={desde ?? ""} initialTo={hasta ?? ""} initialCustomerId={customerId} initialCustomerQuery={customerQuery} /></PageContainer>;
 }

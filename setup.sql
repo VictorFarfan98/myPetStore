@@ -84,7 +84,8 @@ CREATE TYPE public.origen_cita AS ENUM (
     'whatsapp',
     'google',
     'pauta_whatsapp',
-    'pauta_instagram'
+    'pauta_instagram',
+    'servicio_domicilio'
 );
 
 CREATE TYPE public.estado_cita AS ENUM (
@@ -699,7 +700,7 @@ FOR EACH ROW EXECUTE FUNCTION public.establecer_actualizado_en();
 
 CREATE FUNCTION public.cancelar_citas_por_sucursal_desactivada()
 RETURNS TRIGGER
-LANGUAGE plpgsql
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 BEGIN
     IF OLD.activo = TRUE AND NEW.activo = FALSE THEN

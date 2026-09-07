@@ -33,6 +33,18 @@ Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 Most pages now read through `lib/app-data.ts`, which loads live data through Supabase RPC.
 
+## Roles operativos
+
+La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.
+
+La migración `supabase/migrations/20260901000000_fix_user_profile_creation_permissions.sql` corrige la validación del UUID de Auth al crear perfiles desde Equipo sin exponer permisos sobre `auth.users`.
+
+La migración `supabase/migrations/20260903000000_fix_branch_deactivation_audit_permissions.sql` permite que la desactivación de una sucursal registre correctamente la cancelación automática de citas futuras.
+
+Los reportes solo están disponibles para `administrador`, `propietario` y `encargado`. Los pagos solo pueden registrarlos esos roles, excepto el pago automático de Q0 generado por un cupón automático del 100%.
+
+Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
+
 ## Notificaciones de servicio completado
 
 La migración `supabase/migrations/20260831000200_add_email_notifications.sql` crea el historial idempotente de correos y sus RPC protegidas. La ruta `/correos` permite consultar por rango de fechas o cliente y reintentar envíos fallidos respetando el acceso a sucursales.
@@ -1104,19 +1116,19 @@ Retorno: JSONB
 
 Acceso: Usuario activo; service_role.
 
-Comportamiento: Devuelve el avance almacenado de cada cliente desde `fidelidad_clientes`, representado como `MOD(creditos_acumulados, servicios_requeridos_cupon)`.
+Comportamiento: Devuelve el avance de cada cliente por servicio principal. Si venció la ventana de `fidelidad_dias_para_completar` o la ventana opcional de inactividad, devuelve `completados = 0` sin modificar datos.
 
-La tabla `fidelidad_clientes` es la fuente de verdad de los créditos acumulados. `fidelidad_ajustes` registra los cambios manuales hechos por administradores o propietarios. El progreso visible y la generación automática de cupones usan `MOD(creditos_acumulados, servicios_requeridos_cupon)`, y los servicios completados actualizan el valor mediante un trigger.
+La tabla `fidelidad_clientes_servicios` es la fuente de verdad del progreso por cliente y servicio. `fidelidad_ajustes` registra los cambios manuales hechos por administradores o propietarios. Los servicios completados actualizan el progreso mediante un trigger; al alcanzar el umbral se genera un cupón de 100% vinculado al mismo servicio.
 
 Ajustar fidelidad — clientes_fidelidad_actualizar
 
-Firma: clientes_fidelidad_actualizar(p_cliente_id BIGINT, p_completados INTEGER, p_motivo TEXT)
+Firma: clientes_fidelidad_actualizar(p_cliente_id BIGINT, p_servicio_id BIGINT, p_completados INTEGER, p_motivo TEXT)
 
-Retorno: public.fidelidad_clientes
+Retorno: public.fidelidad_clientes_servicios
 
 Acceso: Administrador o propietario; service_role.
 
-Comportamiento: Ajusta el progreso visible del cliente, conserva el historial en `fidelidad_ajustes` y registra auditoría. No modifica servicios ni cupones.
+Comportamiento: Ajusta el progreso visible del cliente para un servicio específico, conserva el historial en `fidelidad_ajustes` y registra auditoría. No modifica servicios ni cupones.
 
 Reconciliar fidelidad — clientes_fidelidad_reconciliar
 
@@ -1126,7 +1138,7 @@ Retorno: JSONB
 
 Acceso: Administrador o propietario; service_role.
 
-Comportamiento: Devuelve únicamente los clientes cuyo progreso almacenado difiere del progreso calculado con servicios elegibles. Es una revisión manual de consistencia; la tabla `fidelidad_clientes` continúa siendo la fuente de verdad y esta función no repara ni sobrescribe datos.
+Comportamiento: Devuelve únicamente las parejas cliente-servicio cuyo progreso almacenado difiere del progreso calculado con servicios elegibles y ventanas de tiempo. Es una revisión manual de consistencia; esta función no repara ni sobrescribe datos.
 
 mascotas — Mascotas
 
@@ -1792,7 +1804,7 @@ Retorno: public.cupones
 
 Acceso: Administrador o propietario; service_role.
 
-Comportamiento: Inserta un cupón manual y registra al usuario creador. Cliente, servicio y expiración pueden ser NULL para promociones globales, aplicables a cualquier servicio o indefinidas.
+Comportamiento: Inserta un cupón manual y registra al usuario creador. Cliente, servicio y expiración pueden ser NULL para promociones globales, aplicables a cualquier servicio o indefinidas. Los cupones automáticos de fidelidad siempre quedan vinculados al servicio que completó el hito.
 
 Obtener por ID — cupones_obtener_por_id
 
@@ -1936,7 +1948,7 @@ Operaciones específicas
 
 Reprogramar cita, Cancelar cita, Marcar no asistencia, Obtener agenda
 
-Valores de `origen_cita`: `telefono`, `presencial`, `whatsapp`, `google`, `pauta_whatsapp`, `pauta_instagram`.
+Valores de `origen_cita`: `telefono`, `presencial`, `whatsapp`, `google`, `pauta_whatsapp`, `pauta_instagram`, `servicio_domicilio`.
 
 Acciones
 
@@ -2348,13 +2360,13 @@ Comportamiento: Devuelve la única fila de configuración del sistema (id = 1).
 
 Actualizar configuración — configuracion_sistema_actualizar
 
-Firma: configuracion_sistema_actualizar(p_foto_antes_requerida BOOLEAN, p_foto_despues_requerida BOOLEAN, p_dias_anticipacion_recordatorio INTEGER, p_metodo_pago_cupon_id BIGINT, p_habilitar_calificaciones BOOLEAN, p_servicios_requeridos_cupon INTEGER, p_vigencia_cupon_automatico_dias INTEGER)
+Firma: configuracion_sistema_actualizar(p_foto_antes_requerida BOOLEAN, p_foto_despues_requerida BOOLEAN, p_dias_anticipacion_recordatorio INTEGER, p_metodo_pago_cupon_id BIGINT, p_habilitar_calificaciones BOOLEAN, p_servicios_requeridos_cupon INTEGER, p_vigencia_cupon_automatico_dias INTEGER, p_fidelidad_dias_para_completar INTEGER, p_fidelidad_dias_inactividad INTEGER)
 
 Retorno: public.configuracion_sistema
 
 Acceso: Administrador o propietario; service_role.
 
-Comportamiento: Actualiza completamente la configuración global, incluyendo el umbral de fidelidad y los días de vigencia del cupón automático. El programa inicia en `fidelidad_inicia_en`, establecido por la migración, por lo que no cuenta servicios históricos.
+Comportamiento: Actualiza completamente la configuración global, incluyendo el umbral de fidelidad, la vigencia del cupón automático, los días para completar un hito de fidelidad y los días de inactividad. `p_fidelidad_dias_inactividad` puede ser `NULL` para desactivar el reinicio por inactividad. El programa inicia en `fidelidad_inicia_en`, establecido por la migración, por lo que no cuenta servicios históricos.
 
 Reportes
 

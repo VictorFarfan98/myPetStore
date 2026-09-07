@@ -3,7 +3,8 @@ import type { AppointmentSource, AppointmentStatus, PetSize, Role, Species } fro
 export const roleLabels: Record<Role, string> = {
   manager: "Gerencia",
   staff: "Atencion",
-  groomer: "Groomer"
+  groomer: "Groomer",
+  driver: "Driver"
 };
 
 export const statusLabels: Record<AppointmentStatus, string> = {
@@ -33,6 +34,7 @@ export const sourceLabels: Record<AppointmentSource, string> = {
   google: "Google",
   whatsapp_ad: "Pauta WhatsApp",
   instagram_ad: "Pauta Instagram",
+  home_service: "Servicio a domicilio",
   online: "Online futuro"
 };
 

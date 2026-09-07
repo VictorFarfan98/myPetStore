@@ -1,15 +1,17 @@
-import { AppShell } from "@/components/app-shell";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
-import { ServiciosBrowser } from "@/components/servicios-browser";
-import { PreciosServiciosBrowser } from "@/components/precios-servicios-browser";
-import { CatalogBrowser } from "@/components/catalog-browser";
 import { preciosServiciosListarTodos } from "@/lib/rpc/precios_servicios";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { tamanosListarTodos } from "@/lib/rpc/tamanos";
 import { createTamano, deleteTamano, updateTamano } from "@/lib/tamanos-actions";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { redirect } from "next/navigation";
+
+import nextDynamic from "next/dynamic";
+
+const ServiciosBrowser = nextDynamic(() => import("@/components/servicios-browser").then((module) => module.ServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const PreciosServiciosBrowser = nextDynamic(() => import("@/components/precios-servicios-browser").then((module) => module.PreciosServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const CatalogBrowser = nextDynamic(() => import("@/components/catalog-browser").then((module) => module.CatalogBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +22,7 @@ export default async function ServiciosPage() {
   if (services.error || !services.data || prices.error || !prices.data || sizes.error || !sizes.data) throw new Error("No se pudo cargar el catálogo de servicios.");
 
   return (
-    <AppShell>
-      <PageContainer>
+    <PageContainer>
         <PageHeader
           eyebrow="Catalogo operativo"
           title="Servicios"
@@ -32,6 +33,5 @@ export default async function ServiciosPage() {
         <CatalogBrowser rows={sizes.data.datos} title="Clasificaciones por especie" singular="Clasificación" create={createTamano} update={updateTamano} remove={deleteTamano} speciesCatalog />
         <PreciosServiciosBrowser rows={prices.data.datos} services={services.data.datos} sizes={sizes.data.datos} />
       </PageContainer>
-    </AppShell>
   );
 }

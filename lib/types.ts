@@ -1,4 +1,5 @@
-export type Role = "manager" | "staff" | "groomer";
+export type Role = "manager" | "staff" | "groomer" | "driver";
+export type SystemRole = "administrador" | "propietario" | "encargado" | "groomer" | "driver";
 
 export type AppointmentStatus =
   | "scheduled"
@@ -9,7 +10,7 @@ export type AppointmentStatus =
   | "cancelled"
   | "no_show";
 
-export type AppointmentSource = "whatsapp" | "phone" | "walk_in" | "google" | "whatsapp_ad" | "instagram_ad" | "online";
+export type AppointmentSource = "whatsapp" | "phone" | "walk_in" | "google" | "whatsapp_ad" | "instagram_ad" | "home_service" | "online";
 
 export type PetSize = "pequeno" | "mediano" | "grande" | "gigante" | "pelo_corto" | "pelo_largo";
 
@@ -42,8 +43,14 @@ export type Customer = {
   whatsappOptIn: boolean;
   smsOptIn?: boolean;
   notes: string;
-  loyaltyProgress?: number;
-  loyaltyRequired?: number;
+  loyaltyProgress?: LoyaltyProgress[];
+};
+
+export type LoyaltyProgress = {
+  serviceId: number;
+  serviceName: string;
+  completed: number;
+  required: number;
 };
 
 export type Pet = {
@@ -161,6 +168,8 @@ export type ReminderLog = {
 };
 
 export type AppData = {
+  currentUserRole?: SystemRole;
+  currentGroomerId?: number;
   ratingsEnabled?: boolean;
   branches: Branch[];
   users: User[];

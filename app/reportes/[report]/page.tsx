@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft, MapPin } from "lucide-react";
-import { notFound } from "next/navigation";
-import { AppShell } from "@/components/app-shell";
+import { notFound, redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { reportesPeluquerosObtener, reportesSucursalesObtener } from "@/lib/rpc/reportes";
 import type { ReportePeluqueroRow, ReporteSucursalRow } from "@/lib/rpc/types";
+import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 
 const money = (value: number) => value.toLocaleString("es-GT", { style: "currency", currency: "GTQ" });
 
@@ -77,14 +77,16 @@ export const dynamic = "force-dynamic";
 export default async function ReportePage({ params }: { params: Promise<{ report: string }> }) {
   const { report } = await params;
   if (report !== "groomers" && report !== "sucursales") notFound();
+  const profile = await usuariosObtenerPerfilActual();
+  if (profile.error || !["administrador", "propietario", "encargado"].includes(String(profile.data?.rol))) redirect("/");
 
   const action = <Link href="/reportes" className="focus-ring inline-flex items-center gap-2 text-sm font-semibold text-jade"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Todos los reportes</Link>;
 
   if (report === "groomers") {
     const result = await reportesPeluquerosObtener();
-    return <AppShell><PageContainer><PageHeader eyebrow="Medición operativa" title="Reporte de groomers" description="Servicios, ingresos por tipo y promedio de calificaciones por groomer." action={action} />{result.error || !result.data ? <ReportError /> : <GroomerReport rows={result.data.datos} />}</PageContainer></AppShell>;
+    return <PageContainer><PageHeader eyebrow="Medición operativa" title="Reporte de groomers" description="Servicios, ingresos por tipo y promedio de calificaciones por groomer." action={action} />{result.error || !result.data ? <ReportError /> : <GroomerReport rows={result.data.datos} />}</PageContainer>;
   }
 
   const result = await reportesSucursalesObtener();
-  return <AppShell><PageContainer><PageHeader eyebrow="Medición operativa" title="Reporte de sucursales" description="Servicios completados y próximas citas por sucursal." action={action} />{result.error || !result.data ? <ReportError /> : <BranchReport rows={result.data.datos} />}</PageContainer></AppShell>;
+  return <PageContainer><PageHeader eyebrow="Medición operativa" title="Reporte de sucursales" description="Servicios completados y próximas citas por sucursal." action={action} />{result.error || !result.data ? <ReportError /> : <BranchReport rows={result.data.datos} />}</PageContainer>;
 }

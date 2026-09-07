@@ -1,5 +1,4 @@
 import { CalendarClock, CheckCircle2, ClipboardList, Scissors, ShieldCheck, UsersRound } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
@@ -7,10 +6,12 @@ import { StatusPill } from "@/components/status-pill";
 import { getAppData } from "@/lib/app-data";
 import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts, todayInGuatemala } from "@/lib/business-rules";
 import { roleLabels, statusLabels } from "@/lib/labels";
+import { requireBackOfficeAccess } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  await requireBackOfficeAccess();
   const data = await getAppData();
   const today = todayInGuatemala();
   const todaysAppointments = data.appointments.filter((appointment) =>
@@ -24,8 +25,7 @@ export default async function DashboardPage() {
   const upcoming = completedByBranch.reduce((total, item) => total + item.upcoming, 0);
 
   return (
-    <AppShell>
-      <PageContainer>
+    <PageContainer>
         <PageHeader
           eyebrow="Operacion de grooming"
           title="Panel"
@@ -111,6 +111,5 @@ export default async function DashboardPage() {
           </div>
         </section>
       </PageContainer>
-    </AppShell>
   );
 }
