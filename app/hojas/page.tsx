@@ -1,7 +1,7 @@
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { getAppData } from "@/lib/app-data";
-import { todayInGuatemala } from "@/lib/business-rules";
+import { todayInGuatemala } from "@/lib/domain/date-time";
 import { isMatch } from "date-fns";
 import nextDynamic from "next/dynamic";
 

@@ -29,6 +29,7 @@ Do not add a dependency, top-level directory, major abstraction, or deployment-s
 
 - Use the App Router exclusively.
 - Prefer Server Components.
+- Optimize based on measured bottlenecks or clear render-cost evidence. Use `useMemo`, `useCallback`, and `React.memo` only for expensive computations or required referential stability; prefer simpler code otherwise. Prefer Server Components, appropriate caching, and reducing unnecessary data or renders first.
 - Add `"use client"` only when browser state, effects, or event handlers are required.
 - Prefer Server Actions for mutations initiated by the application UI.
 - Use Route Handlers for webhooks, external integrations, file endpoints, or APIs consumed outside the Next.js application.

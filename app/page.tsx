@@ -4,7 +4,8 @@ import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { StatusPill } from "@/components/status-pill";
 import { getAppData } from "@/lib/app-data";
-import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts, todayInGuatemala } from "@/lib/business-rules";
+import { todayInGuatemala } from "@/lib/domain/date-time";
+import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts } from "@/lib/domain/reports";
 import { roleLabels, statusLabels } from "@/lib/labels";
 import { requireBackOfficeAccess } from "@/lib/access";
 

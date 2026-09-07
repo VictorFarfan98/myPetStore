@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, CalendarPlus, CheckCircle2, Wand2 } from "lucide-react";
-import { buildReminderMessage, hasGroomerConflict, todayInGuatemala } from "@/lib/business-rules";
+import { hasGroomerConflict } from "@/lib/domain/appointment-rules";
+import { todayInGuatemala } from "@/lib/domain/date-time";
+import { buildReminderMessage } from "@/lib/domain/reminder-formatting";
 import type { AppData, Appointment } from "@/lib/types";
 import { cancelCita, createCita, deleteCita, updateCita } from "@/lib/citas-actions";
 import { SearchableSelect } from "./searchable-select";
@@ -68,17 +70,13 @@ export function ScheduleForm({
     scheduledEnd: endIso
   });
 
-  const reminder = useMemo(
-    () =>
-      buildReminderMessage({
-        customerName: selectedCustomer?.name.split(" ")[0] ?? "cliente",
-        petName: selectedPet?.name ?? "mascota",
-        branchName: selectedBranch?.name ?? "sucursal",
-        appointmentStart: startIso,
-        serviceNames: selectedService ? [selectedService.name] : []
-      }),
-    [selectedBranch?.name, selectedCustomer?.name, selectedPet?.name, selectedService, startIso]
-  );
+  const reminder = buildReminderMessage({
+    customerName: selectedCustomer?.name.split(" ")[0] ?? "cliente",
+    petName: selectedPet?.name ?? "mascota",
+    branchName: selectedBranch?.name ?? "sucursal",
+    appointmentStart: startIso,
+    serviceNames: selectedService ? [selectedService.name] : []
+  });
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

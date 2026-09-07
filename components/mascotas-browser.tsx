@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, PenLine, Search, UserRound } from "lucide-react";
-import { formatGuatemalaDateTime } from "@/lib/business-rules";
+import { formatGuatemalaDateTime } from "@/lib/domain/date-time";
 import { sizeLabels, speciesLabels } from "@/lib/labels";
 import { createMascota, deleteMascota, getMascotaHistory, updateMascota } from "@/lib/mascotas-actions";
 import { searchClientes } from "@/lib/clientes-actions";

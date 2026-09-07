@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
-import { todayInGuatemala } from "@/lib/business-rules";
+import { todayInGuatemala } from "@/lib/domain/date-time";
 import { auditoriasListarPorDia } from "@/lib/rpc/auditorias";
 import { sucursalesListarTodos } from "@/lib/rpc/sucursales";
 import { usuariosListarTodos, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, ClipboardCheck, LoaderCircle, Save, Star, Trash2, X } from "lucide-react";
 import type { AppData, GroomingRecord } from "@/lib/types";
 import type { AppointmentStatus } from "@/lib/types";
-import { todayInGuatemala } from "@/lib/business-rules";
+import { todayInGuatemala } from "@/lib/domain/date-time";
 import { cancelCita } from "@/lib/citas-actions";
 import { applyCoupon, getCouponName, listClientCoupons, savePayments } from "@/lib/pagos-actions";
 import { deleteHoja, saveHoja } from "@/lib/registros-servicio-actions";
