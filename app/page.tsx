@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   await requireBackOfficeAccess();
-  const data = await getAppData();
+  const data = await getAppData({ dashboardOnly: true });
   const today = todayInGuatemala();
   const todaysAppointments = data.appointments.filter((appointment) =>
     appointment.scheduledStart.startsWith(today)

@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { saveServiceRecord } from "@/lib/application/service-records";
+import { saveServiceRecord } from "./_lib/service-records";
 import { serviceRecordGateway } from "@/lib/infrastructure/service-records";
+import { registrosServicioFotosListar } from "@/lib/rpc/registros_servicio";
+import { createUserSupabaseClient } from "@/lib/supabase/server";
 
 function id(formData: FormData, name: string) {
   const value = Number(formData.get(name));
@@ -97,5 +99,23 @@ export async function deleteHoja(formData: FormData) {
     return { ok: true };
   } catch (error) {
     return { error: errorMessage(code(error)) };
+  }
+}
+
+export async function loadHojaPhotos(recordId: number) {
+  if (!Number.isInteger(recordId) || recordId <= 0) return { photos: [], error: "La hoja seleccionada no es válida." };
+
+  try {
+    const result = await registrosServicioFotosListar(recordId);
+    if (result.error || !result.data) return { photos: [], error: "No se pudieron cargar las fotos." };
+    const supabase = await createUserSupabaseClient();
+    const photos = await Promise.all(result.data.map(async (photo) => {
+      const { data, error } = await supabase.storage.from("petstore").createSignedUrl(photo.ruta_storage, 3600);
+      return error ? null : { moment: photo.momento, url: data.signedUrl };
+    }));
+    return { photos: photos.filter((photo): photo is { moment: "ingreso" | "egreso"; url: string } => Boolean(photo)) };
+  } catch (error) {
+    console.error("No se pudieron cargar las fotos de la hoja.", error);
+    return { photos: [], error: "No se pudieron cargar las fotos." };
   }
 }

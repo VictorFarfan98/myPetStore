@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, LoaderCircle, Search } from "lucide-react";
 import type { ClienteRow, EmailNotificationRow } from "@/lib/infrastructure/rpc/types";
-import { retryEmailNotification } from "@/lib/notificaciones-email-actions";
+import { retryEmailNotification } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 
 const dateFormatter = new Intl.DateTimeFormat("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" });

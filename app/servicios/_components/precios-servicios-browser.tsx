@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { PrecioServicioRow } from "@/lib/infrastructure/rpc/types/PrecioServicioRow";
-import { createPrecioServicio, deletePrecioServicio, updatePrecioServicio } from "@/lib/precios-servicios-actions";
+import { createPrecioServicio, deletePrecioServicio, updatePrecioServicio } from "../prices-actions";
 import { DataTable } from "@/components/ui/data-table";
 import type { PreciosServiciosBrowserForm } from "./types/PreciosServiciosBrowserForm";
 import type { PreciosServiciosBrowserProps } from "./types/PreciosServiciosBrowserProps";

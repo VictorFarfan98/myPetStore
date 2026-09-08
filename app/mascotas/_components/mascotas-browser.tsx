@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, PenLine, Search, UserRound } from "lucide-react";
 import { formatGuatemalaDateTime } from "@/lib/domain/date-time";
 import { sizeLabels, speciesLabels } from "@/lib/labels";
-import { createMascota, deleteMascota, getMascotaHistory, updateMascota } from "@/lib/mascotas-actions";
-import { searchClientes } from "@/lib/clientes-actions";
+import { createMascota, deleteMascota, getMascotaHistory, updateMascota } from "../actions";
+import { searchClientes } from "@/app/clientes/actions";
 import type { Customer, MascotaHistoryItem, MascotasPageData, Pet } from "@/lib/domain/types";
 
 const emptyForm = { id: "", cliente_id: "", nombre: "", especie: "perro", raza: "", tamano_id: "", fecha_nacimiento: "", notas_salud: "", notas_comportamiento: "", intervalo_preferido_dias: "", cliente_nombre: "", cliente_telefono: "", cliente_email: "", cliente_notas: "", cliente_whatsapp_opt_in: false, cliente_sms_opt_in: false };

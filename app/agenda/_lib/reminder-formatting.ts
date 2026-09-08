@@ -1,4 +1,4 @@
-import { formatGuatemalaDateTime } from "./date-time";
+import { formatGuatemalaDateTime } from "@/lib/domain/date-time";
 
 export function buildReminderMessage(args: {
   customerName: string;

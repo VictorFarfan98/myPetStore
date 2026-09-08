@@ -1,4 +1,4 @@
-import type { ServiceRecordGateway, ServiceRecordInput } from "./types";
+import type { ServiceRecordGateway, ServiceRecordInput } from "@/lib/application/types";
 
 export async function saveServiceRecord(input: ServiceRecordInput, gateway: ServiceRecordGateway) {
   if (input.recordId && input.additionalServicesConfigured) {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { ConfiguracionSistemaRow, MetodoPagoRow } from "@/lib/infrastructure/rpc/types";
-import { updateConfiguracionSistema } from "@/lib/configuracion-sistema-actions";
+import { updateConfiguracionSistema } from "../actions";
 
 export function ConfiguracionSistemaBrowser({ config, paymentMethods }: { config: ConfiguracionSistemaRow; paymentMethods: MetodoPagoRow[] }) {
   const [form, setForm] = useState(config);

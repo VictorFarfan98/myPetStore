@@ -8,7 +8,7 @@ import type { EventPropGetter, SlotInfo, View } from "react-big-calendar";
 import { addDays, addMonths, addWeeks, format, getDay, parse, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { CalendarPlus, ChevronLeft, ChevronRight, LoaderCircle, MapPin, X } from "lucide-react";
-import { getAppointmentDetails } from "@/lib/domain/appointment-rules";
+import { getAppointmentDetails } from "../_lib/appointment-details";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import type { AppData, Appointment } from "@/lib/domain/types";
 import { ScheduleForm } from "./schedule-form";

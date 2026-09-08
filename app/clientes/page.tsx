@@ -1,6 +1,6 @@
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
-import { getClientes } from "@/lib/clientes-actions";
+import { getClientes } from "./actions";
 import { requireBackOfficeAccess } from "@/lib/access";
 import nextDynamic from "next/dynamic";
 

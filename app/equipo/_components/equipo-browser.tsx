@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createGroomer, createManager, deleteGroomer, deleteManager, updateGroomer, updateManager } from "@/lib/equipo-actions";
+import { createGroomer, createManager, deleteGroomer, deleteManager, updateGroomer, updateManager } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 import type { EquipoBrowserProps } from "./types/EquipoBrowserProps";
 const emptyGroomer = { id: "", nombre: "", telefono: "", color: "#FFFF00", activo: true };

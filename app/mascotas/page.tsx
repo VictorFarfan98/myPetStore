@@ -1,6 +1,6 @@
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
-import { getMascotasPageData } from "@/lib/mascotas-data";
+import { getMascotasPageData } from "./data";
 import { requireBackOfficeAccess } from "@/lib/access";
 import nextDynamic from "next/dynamic";
 

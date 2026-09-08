@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, Wrench } from "lucide-react";
 import type { ClientesData, Customer } from "@/lib/domain/types";
 import type { ClienteFidelidadReconciliacionRow } from "@/lib/infrastructure/rpc/types";
-import { createCliente, deleteCliente, reconcileClientesFidelidad, updateCliente, updateClienteFidelidad } from "@/lib/clientes-actions";
+import { createCliente, deleteCliente, reconcileClientesFidelidad, updateCliente, updateClienteFidelidad } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 
 const emptyForm = { id: "", nombre: "", telefono: "", email: "", whatsapp_opt_in: false, sms_opt_in: false, notas: "", activo: true };

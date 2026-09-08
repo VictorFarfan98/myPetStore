@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import type { PaqueteRow } from "@/lib/infrastructure/rpc/types/PaqueteRow";
-import { assignPaquete, createPaquete, updatePaquete } from "@/lib/paquetes-actions";
+import { assignPaquete, createPaquete, updatePaquete } from "../actions";
 import type { PackageItem } from "./types/PackageItem";
 import type { PaquetesBrowserProps } from "./types/PaquetesBrowserProps";
 

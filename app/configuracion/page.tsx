@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
 import { configuracionSistemaObtener } from "@/lib/rpc/configuracion_sistema";
-import { createMetodoPago, deleteMetodoPago, updateMetodoPago } from "@/lib/metodos-pago-actions";
+import { createMetodoPago, deleteMetodoPago, updateMetodoPago } from "./payment-method-actions";
 import { metodosPagoListarTodos } from "@/lib/rpc/metodos_pago";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/general/page-header";
 import { preciosServiciosListarTodos } from "@/lib/rpc/precios_servicios";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { tamanosListarTodos } from "@/lib/rpc/tamanos";
-import { createTamano, deleteTamano, updateTamano } from "@/lib/tamanos-actions";
+import { createTamano, deleteTamano, updateTamano } from "./sizes-actions";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { redirect } from "next/navigation";
 

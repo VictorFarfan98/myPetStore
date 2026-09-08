@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import type { CuponRow } from "@/lib/infrastructure/rpc/types/CuponRow";
-import { createCupon, deleteCupon, updateCupon } from "@/lib/cupones-actions";
+import { createCupon, deleteCupon, updateCupon } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import type { CuponesBrowserFormState } from "./types/CuponesBrowserFormState";

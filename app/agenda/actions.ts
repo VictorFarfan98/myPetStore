@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAppointment } from "@/lib/application/appointments";
+import { createAppointment } from "./_lib/appointments";
 import { appointmentGateway } from "@/lib/infrastructure/appointments";
 
 function text(formData: FormData, name: string) {

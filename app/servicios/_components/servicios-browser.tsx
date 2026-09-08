@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { ServicioRow } from "@/lib/infrastructure/rpc/types";
-import { createServicio, deleteServicio, updateServicio } from "@/lib/servicios-actions";
+import { createServicio, deleteServicio, updateServicio } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 
 const emptyForm = { id: "", nombre: "", intervalo_recordatorio_dias: "", duracion_minutos: "", precio: "", activo: true };

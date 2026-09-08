@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, ClipboardCheck, LoaderCircle, Save, Star, Trash2, X } from "lucide-react";
 import type { AppData, AppointmentStatus, GroomingRecord } from "@/lib/domain/types";
 import { todayInGuatemala } from "@/lib/domain/date-time";
-import { cancelCita } from "@/lib/citas-actions";
-import { applyCoupon, getCouponName, listClientCoupons, savePayments } from "@/lib/pagos-actions";
-import { deleteHoja, saveHoja } from "@/lib/registros-servicio-actions";
-import { saveCalificacionGroomer } from "@/lib/calificaciones-groomer-actions";
+import { cancelCita } from "@/app/agenda/actions";
+import { applyCoupon, getCouponName, listClientCoupons, savePayments } from "../actions";
+import { deleteHoja, loadHojaPhotos, saveHoja } from "../service-record-actions";
+import { saveCalificacionGroomer } from "../rating-actions";
 import { uploadServicePhotos } from "@/lib/infrastructure/storage";
 import type { Coupon } from "@/lib/application/types";
 
@@ -80,7 +80,8 @@ function SignaturePad({ name, label, defaultValue, required = false, onValidityC
   </div>;
 }
 
-function PhotoPreviews({ label, urls }: { label: string; urls: string[] }) {
+function PhotoPreviews({ label, urls, loading = false }: { label: string; urls: string[]; loading?: boolean }) {
+  if (loading) return <p className="text-sm text-slate-500" role="status">Cargando fotos…</p>;
   if (urls.length === 0) return null;
   return <section aria-label={label}><p className="mb-2 text-sm font-semibold text-ink">{label}</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{urls.map((src, index) => <figure key={src} className="space-y-1">
     {/* eslint-disable-next-line @next/next/no-img-element -- signed private-storage URLs are displayed directly. */}
@@ -131,7 +132,7 @@ function PaymentEditor({ data, record, totalAmount, methods, payments, onClose, 
   return <form className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4" onSubmit={submit}><input name="registro_servicio_id" type="hidden" value={record.id} readOnly /><div className="mb-3"><h3 className="font-semibold text-ink">Pagos del servicio</h3><p className="text-sm text-slate-500">Ingresa el monto recibido por cada método de pago.</p></div><div className="mb-4 grid gap-2 rounded-lg bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-5"><p>Total requerido: <strong>{Number.isFinite(chargeTotal) ? money(chargeTotal) : "Pendiente de definir"}</strong></p><p>Total sin cupón: <strong>{Number.isFinite(totalBeforeCoupon) ? money(totalBeforeCoupon) : "Pendiente de definir"}</strong></p><p>Descuento del cupón: <strong>{money(discount)}</strong></p><p>Ingresado: <strong>{money(entered)}</strong></p><p className={remaining !== null && remaining < 0 ? "text-rose-700" : "text-slate-700"}>{remaining === null ? "Saldo: pendiente de definir" : remaining >= 0 ? <span>Saldo restante: <strong>{money(remaining)}</strong></span> : <span>Excedente: <strong>{money(Math.abs(remaining))}</strong></span>}</p></div><div className="mb-4 rounded-lg bg-white p-3 text-sm"><p className="font-semibold text-ink">Servicios solicitados</p><ul className="mt-2 space-y-1 text-slate-600">{serviceItems.map((item) => <li key={item.name} className="flex justify-between gap-3"><span>{item.name}{item.quantity && item.quantity > 1 ? ` × ${item.quantity}` : ""}</span><strong className="shrink-0 text-slate-700">{money(Number(item.price))}</strong></li>)}</ul></div><label className="mb-4 grid gap-1 text-sm font-medium text-slate-700">Cupón aplicado<input type="text" value={couponName} readOnly className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-slate-600" /></label><div className="grid gap-3 sm:grid-cols-2">{methods.filter((method) => method.name.toLowerCase() !== "cupón").map((method) => <label key={method.id} className="grid gap-1 text-sm font-medium text-slate-700">{method.name}<input name={`pago_${method.id}`} type="number" min="0" step="0.01" value={amounts[method.id] ?? ""} onChange={(event) => setAmounts({ ...amounts, [method.id]: event.target.value })} className="focus-ring rounded-lg border border-slate-300 px-3 py-2" placeholder="0.00" /></label>)}</div>{message && <p className="mt-3 text-sm text-rose-700" role="alert">{message}</p>}<div className="mt-4 flex gap-2"><button disabled={pending || !canSave} className="focus-ring inline-flex items-center gap-2 rounded-lg bg-jade px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{pending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{pending ? "Guardando..." : "Guardar pagos"}</button><button type="button" disabled={pending} onClick={onClose} className="focus-ring rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cerrar pagos</button></div></form>;
 }
 
-function SheetForm({ data, appointmentId, record, canDelete, onClose, onSaved, onRefresh }: { data: AppData; appointmentId: number; record?: GroomingRecord; canDelete: boolean; onClose: () => void; onSaved: (result: { completed?: boolean; recordId?: number; groomerId?: number }) => void; onRefresh: () => void }) {
+function SheetForm({ data, appointmentId, record, canDelete, photosLoading, onClose, onSaved, onRefresh }: { data: AppData; appointmentId: number; record?: GroomingRecord; canDelete: boolean; photosLoading?: boolean; onClose: () => void; onSaved: (result: { completed?: boolean; recordId?: number; groomerId?: number }) => void; onRefresh: () => void }) {
   const appointment = data.appointments.find((item) => item.id === appointmentId)!;
   const pet = data.pets.find((item) => item.id === appointment.petId)!;
   const [message, setMessage] = useState("");
@@ -198,7 +199,7 @@ function SheetForm({ data, appointmentId, record, canDelete, onClose, onSaved, o
       <fieldset className="grid gap-2"><legend className="text-sm font-semibold text-ink">Parásitos visibles</legend><div className="grid gap-2 sm:grid-cols-3">{parasites.map((label) => <label key={label} className="flex gap-2 text-sm text-slate-700"><input name={label.toLowerCase()} type="checkbox" checked={selected.includes(label)} onChange={() => toggle(label)} />{label}</label>)}</div></fieldset>
       {additionalServices.length > 0 && <fieldset className="grid gap-2"><legend className="text-sm font-semibold text-ink">Servicios adicionales</legend><div className="grid gap-2 sm:grid-cols-2">{additionalServices.map((service) => <label key={service.id} className="flex gap-2 text-sm text-slate-700"><input name="adicional_id" type="checkbox" checked={additionalIds.includes(service.id)} onChange={() => toggleAdditional(service.id)} value={service.id} />{service.name}</label>)}</div></fieldset>}
       <label className="grid gap-1 text-sm font-medium text-slate-700">Observaciones de ingreso<textarea name="observaciones_ingreso" defaultValue={appointment.notes} className="focus-ring min-h-20 rounded-lg border border-slate-300 px-3 py-2" /></label>
-      <PhotoPreviews label="Fotos de ingreso" urls={record?.intakePhotoUrls ?? []} />
+      <PhotoPreviews label="Fotos de ingreso" urls={record?.intakePhotoUrls ?? []} loading={photosLoading} />
       <label className="grid gap-1 text-sm font-medium text-slate-700">Agregar fotos de ingreso<input name="fotos_ingreso" type="file" accept="image/*" capture="environment" multiple className="focus-ring rounded-lg border border-slate-300 px-3 py-2" /></label>
       </div>
     </div>
@@ -208,7 +209,7 @@ function SheetForm({ data, appointmentId, record, canDelete, onClose, onSaved, o
   </form>;
 }
 
-function CompletionForm({ data, appointmentId, record, onClose, onSaved, onRefresh }: { data: AppData; appointmentId: number; record: GroomingRecord; onClose: () => void; onSaved: (result: { completed?: boolean; recordId?: number; groomerId?: number }) => void; onRefresh: () => void }) {
+function CompletionForm({ data, appointmentId, record, photosLoading, onClose, onSaved, onRefresh }: { data: AppData; appointmentId: number; record: GroomingRecord; photosLoading?: boolean; onClose: () => void; onSaved: (result: { completed?: boolean; recordId?: number; groomerId?: number }) => void; onRefresh: () => void }) {
   const appointment = data.appointments.find((item) => item.id === appointmentId)!;
   const pet = data.pets.find((item) => item.id === appointment.petId)!;
   const [message, setMessage] = useState("");
@@ -285,7 +286,7 @@ function CompletionForm({ data, appointmentId, record, onClose, onSaved, onRefre
     <div inert={clientSigning || undefined} className={clientSigning ? "pointer-events-none select-none opacity-60" : undefined}>
       <div className="grid gap-4">
       <div className="rounded-lg border border-violet-200 bg-violet-50 p-4"><div className="flex flex-wrap items-end gap-3"><button type="button" disabled={loadingCoupons} onClick={loadCoupons} className="focus-ring inline-flex items-center gap-2 rounded-lg border border-violet-300 bg-white px-4 py-2 text-sm font-semibold text-violet-800">{loadingCoupons && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{loadingCoupons ? "Consultando..." : "Actualizar cupones"}</button><label className="grid min-w-56 flex-1 gap-1 text-sm font-medium text-slate-700">Cupón<select value={couponId} disabled={loadingCoupons || coupons.length === 0} onChange={(event) => selectCoupon(event.target.value)} className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">{loadingCoupons ? "Consultando cupones..." : coupons.length ? "Selecciona un cupón" : "No hay cupones disponibles"}</option>{coupons.map((coupon) => <option key={coupon.id} value={coupon.id}>{coupon.name} · {coupon.type === "porcentaje" ? `${coupon.value}%` : `GTQ ${coupon.value}`}</option>)}</select></label><label className="grid gap-1 text-sm font-medium text-slate-700">Descuento aplicado<input type="number" value={discount} readOnly className="rounded-lg border border-slate-300 bg-white px-3 py-2" /></label></div>{coupons.length === 0 && !loadingCoupons && <p className="mt-2 text-sm text-violet-800" role="status">El cliente no tiene cupones disponibles para este servicio.</p>}{couponId && <p className="mt-2 text-xs text-violet-800">Cupón aplicado a esta hoja.</p>}</div>
-      <PhotoPreviews label="Fotos de egreso" urls={record.completionPhotoUrls} />
+      <PhotoPreviews label="Fotos de egreso" urls={record.completionPhotoUrls} loading={photosLoading} />
       <label className="grid gap-1 text-sm font-medium text-slate-700">Notas del servicio<textarea name="notas_servicio" defaultValue={record.groomerNotes} className="focus-ring min-h-20 rounded-lg border border-slate-300 px-3 py-2" /></label>
       <label className="grid gap-1 text-sm font-medium text-slate-700">Agregar fotos de egreso<input name="fotos_egreso" type="file" accept="image/*" capture="environment" multiple className="focus-ring rounded-lg border border-slate-300 px-3 py-2" /></label>
       </div>
@@ -343,6 +344,8 @@ export function HojasBrowser({
   const [actionError, setActionError] = useState("");
   const [appointmentActionId, setAppointmentActionId] = useState<number | null>(null);
   const [rating, setRating] = useState<{ recordId: number; groomerName: string } | null>(null);
+  const [photosByRecord, setPhotosByRecord] = useState<Record<number, { intakePhotoUrls: string[]; completionPhotoUrls: string[] }>>({});
+  const [loadingPhotoRecordId, setLoadingPhotoRecordId] = useState<number | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
   const [view, setView] = useState<"today" | "history">(initialView);
   const today = todayInGuatemala();
@@ -357,6 +360,25 @@ export function HojasBrowser({
   const refreshPage = () => startRefresh(() => router.refresh());
   const appointmentDate = (value: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guatemala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
   const recordsByAppointment = useMemo(() => new Map(data.groomingRecords.map((record) => [record.appointmentId, record])), [data.groomingRecords]);
+  useEffect(() => {
+    const appointmentId = openId ?? completionOpenId;
+    const record = appointmentId ? recordsByAppointment.get(appointmentId) : undefined;
+    if (!record || photosByRecord[record.id]) return;
+    let active = true;
+    void loadHojaPhotos(record.id).then((result) => {
+      if (!active) return;
+      setLoadingPhotoRecordId(null);
+      if (result.error) return setActionError(result.error);
+      setPhotosByRecord((current) => ({
+        ...current,
+        [record.id]: {
+          intakePhotoUrls: result.photos.filter((photo) => photo.moment === "ingreso").map((photo) => photo.url),
+          completionPhotoUrls: result.photos.filter((photo) => photo.moment === "egreso").map((photo) => photo.url)
+        }
+      }));
+    });
+    return () => { active = false; };
+  }, [completionOpenId, openId, photosByRecord, recordsByAppointment]);
   const appointments = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return data.appointments.filter((appointment) => {
@@ -415,6 +437,9 @@ export function HojasBrowser({
     </div>
     <div className="space-y-4">{appointments.map((appointment) => {
       const record = recordsByAppointment.get(appointment.id);
+      const loadedPhotos = record ? photosByRecord[record.id] : undefined;
+      const recordWithPhotos = record && loadedPhotos ? { ...record, ...loadedPhotos } : record;
+      const photosLoading = Boolean(record && loadingPhotoRecordId === record.id);
       const pet = data.pets.find((item) => item.id === appointment.petId);
       const customer = data.customers.find((item) => item.id === pet?.customerId);
       const cancelled = appointment.status === "cancelled";
@@ -427,11 +452,12 @@ export function HojasBrowser({
       const actionPending = appointmentActionId === appointment.id;
       const onSaved = (result: { completed?: boolean; recordId?: number; groomerId?: number }) => {
         setOpenId(null); setCompletionOpenId(null);
+        if (record) setPhotosByRecord((current) => { const next = { ...current }; delete next[record.id]; return next; });
         if (result.completed && data.ratingsEnabled !== false && result.recordId) {
           setRating({ recordId: result.recordId, groomerName: data.users.find((user) => user.role === "groomer" && user.id === result.groomerId)?.name ?? "el groomer" });
         } else setSavedMessage("La hoja de servicio se guardó correctamente.");
       };
-      return <article key={appointment.id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-jade" /><h2 className="text-xl font-semibold text-ink">{pet?.name}</h2></div><p className="mt-1 text-sm text-slate-500">{customer?.name} · {new Date(appointment.scheduledStart).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" })}</p><p className="mt-1 text-sm text-slate-600">{record ? `Hoja #${record.id}` : "Hoja pendiente de ingreso"} <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${state.className}`}>{cancelled ? state.label : record ? state.label : "Pendiente"}</span></p></div><div className="flex flex-wrap gap-2">{canRegisterPayment && <button onClick={() => { setPaymentOpenId(paymentOpenId === appointment.id ? null : appointment.id); setOpenId(null); setCompletionOpenId(null); }} className="focus-ring rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800" type="button">{paymentOpenId === appointment.id ? "Cerrar pagos" : "Registrar pagos"}</button>}{editable ? <button onClick={() => { setOpenId(openId === appointment.id ? null : appointment.id); setPaymentOpenId(null); setCompletionOpenId(null); }} className="focus-ring rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700" type="button">{openId === appointment.id ? "Cerrar" : record ? "Editar hoja" : "Llenar hoja"}</button> : <span className={`rounded-lg px-3 py-2 text-sm font-semibold ${state.className}`}>{state.label}</span>}{canComplete && <button onClick={() => { setCompletionOpenId(completionOpenId === appointment.id ? null : appointment.id); setOpenId(null); setPaymentOpenId(null); }} className="focus-ring rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800" type="button">{completionOpenId === appointment.id ? "Cerrar" : "Completar servicio"}</button>}{canCancel && <button type="button" disabled={actionPending} onClick={() => void cancelAppointment(appointment.id)} className="focus-ring inline-flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2 text-sm font-semibold text-amber-800">{actionPending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{actionPending ? "Procesando..." : "Cancelar cita"}</button>}</div></div>{canRegisterPayment && paymentOpenId === appointment.id && record && <PaymentEditor data={data} record={record} totalAmount={record.finalAmount} methods={data.paymentMethods ?? []} payments={data.payments ?? []} onClose={() => setPaymentOpenId(null)} onRefresh={refreshPage} />}{openId === appointment.id && editable && <SheetForm data={data} appointmentId={appointment.id} record={record} canDelete={!isWorker} onClose={() => setOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}{completionOpenId === appointment.id && canComplete && record && <CompletionForm data={data} appointmentId={appointment.id} record={record} onClose={() => setCompletionOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}</article>;
+      return <article key={appointment.id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-jade" /><h2 className="text-xl font-semibold text-ink">{pet?.name}</h2></div><p className="mt-1 text-sm text-slate-500">{customer?.name} · {new Date(appointment.scheduledStart).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" })}</p><p className="mt-1 text-sm text-slate-600">{record ? `Hoja #${record.id}` : "Hoja pendiente de ingreso"} <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${state.className}`}>{cancelled ? state.label : record ? state.label : "Pendiente"}</span></p></div><div className="flex flex-wrap gap-2">{canRegisterPayment && <button onClick={() => { setPaymentOpenId(paymentOpenId === appointment.id ? null : appointment.id); setOpenId(null); setCompletionOpenId(null); }} className="focus-ring rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800" type="button">{paymentOpenId === appointment.id ? "Cerrar pagos" : "Registrar pagos"}</button>}{editable ? <button onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setOpenId(openId === appointment.id ? null : appointment.id); setPaymentOpenId(null); setCompletionOpenId(null); }} className="focus-ring rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700" type="button">{openId === appointment.id ? "Cerrar" : record ? "Editar hoja" : "Llenar hoja"}</button> : <span className={`rounded-lg px-3 py-2 text-sm font-semibold ${state.className}`}>{state.label}</span>}{canComplete && <button onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setCompletionOpenId(completionOpenId === appointment.id ? null : appointment.id); setOpenId(null); setPaymentOpenId(null); }} className="focus-ring rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800" type="button">{completionOpenId === appointment.id ? "Cerrar" : "Completar servicio"}</button>}{canCancel && <button type="button" disabled={actionPending} onClick={() => void cancelAppointment(appointment.id)} className="focus-ring inline-flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2 text-sm font-semibold text-amber-800">{actionPending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{actionPending ? "Procesando..." : "Cancelar cita"}</button>}</div></div>{canRegisterPayment && paymentOpenId === appointment.id && record && <PaymentEditor data={data} record={record} totalAmount={record.finalAmount} methods={data.paymentMethods ?? []} payments={data.payments ?? []} onClose={() => setPaymentOpenId(null)} onRefresh={refreshPage} />}{openId === appointment.id && editable && <SheetForm data={data} appointmentId={appointment.id} record={recordWithPhotos} photosLoading={photosLoading} canDelete={!isWorker} onClose={() => setOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}{completionOpenId === appointment.id && canComplete && record && <CompletionForm data={data} appointmentId={appointment.id} record={recordWithPhotos ?? record} photosLoading={photosLoading} onClose={() => setCompletionOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}</article>;
     })}</div>
     {!appointments.length && <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">No hay hojas para los filtros seleccionados.</div>}
     {view === "history" && totalPages > 1 && <div className="mt-5 flex items-center justify-between"><button className="focus-ring rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40" disabled={historyPage <= 1} onClick={() => router.push(`/hojas?view=history&page=${historyPage - 1}${branchId === "all" ? "" : `&sucursal_id=${branchId}`}`)} type="button">Anterior</button><span className="text-sm text-slate-500">Página {historyPage} de {totalPages}</span><button className="focus-ring rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40" disabled={historyPage >= totalPages} onClick={() => router.push(`/hojas?view=history&page=${historyPage + 1}${branchId === "all" ? "" : `&sucursal_id=${branchId}`}`)} type="button">Siguiente</button></div>}

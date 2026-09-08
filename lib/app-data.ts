@@ -34,6 +34,15 @@ function normalizeText(value: string | null | undefined) {
   return (value ?? "").trim();
 }
 
+function dateInGuatemala(value: Date | string) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guatemala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date(value));
+}
+
 function normalizeSpecies(value: string | null | undefined): Species {
   const normalized = normalizeText(value).toLowerCase();
   if (normalized === "perro" || normalized === "gato" || normalized === "otro") {
@@ -96,6 +105,10 @@ function mustRow<T>(value: RpcResult<T>, label: string): T {
     throw new Error(`Failed to load ${label} ${value.error?.code ?? "UNKNOWN"} ${value.error?.message ?? "Empty response"}`);
   }
   return value.data;
+}
+
+function emptyListResult<T>(): Promise<RpcResult<RpcListEnvelope<T>>> {
+  return Promise.resolve({ data: { datos: [], total: 0, limite: 0, offset: 0 }, error: null });
 }
 
 function mapBranch(row: SucursalRow) {
@@ -226,31 +239,20 @@ function buildAppointments(args: {
     });
 }
 
-async function signedStorageUrl(supabase: Awaited<ReturnType<typeof createUserSupabaseClient>>, path: string | null) {
-  if (!path || path.startsWith("data:") || path.startsWith("http")) return path ?? undefined;
-  const { data, error } = await supabase.storage.from("petstore").createSignedUrl(path, 3600);
-  return error ? undefined : data.signedUrl;
-}
-
 async function buildGroomingRecords(args: {
   registros: RegistroServicioRow[];
   preciosServicios: PrecioServicioRow[];
   serviceById: Map<number, ServicioRow>;
   citaById: Map<number, CitaRow>;
   customerNameByPetId: Map<number, string>;
-  supabase: Awaited<ReturnType<typeof createUserSupabaseClient>>;
 }) {
   return Promise.all(args.registros
     .filter((registro) => registro.activo)
-    .map(async (registro) => {
+    .map((registro) => {
       const cita = args.citaById.get(registro.cita_id);
       const customerName = cita ? args.customerNameByPetId.get(cita.mascota_id) : undefined;
       const intakePhotoPaths = (registro.fotos ?? []).filter((photo) => photo.momento === "ingreso").map((photo) => photo.ruta_storage);
       const completionPhotoPaths = (registro.fotos ?? []).filter((photo) => photo.momento === "egreso").map((photo) => photo.ruta_storage);
-      const [intakePhotoUrls, completionPhotoUrls] = await Promise.all([
-        Promise.all(intakePhotoPaths.map((path) => signedStorageUrl(args.supabase, path))),
-        Promise.all(completionPhotoPaths.map((path) => signedStorageUrl(args.supabase, path)))
-      ]);
       const configuredPrice = args.preciosServicios.find((price) => price.activo && price.servicio_id === registro.servicio_id && price.tamano_id === registro.tamano_id)?.precio;
       const primaryService = args.serviceById.get(registro.servicio_id);
       const serviceItems = [
@@ -283,8 +285,8 @@ async function buildGroomingRecords(args: {
         completionSignatureImageUrl: registro.firma_entrega_url ?? undefined,
         completionSignedAt: toIso(registro.firma_entrega_en),
         satisfactionNotes: normalizeText(registro.comentario_satisfaccion),
-        intakePhotoUrls: intakePhotoUrls.filter((url): url is string => Boolean(url)),
-        completionPhotoUrls: completionPhotoUrls.filter((url): url is string => Boolean(url)),
+        intakePhotoUrls: [],
+        completionPhotoUrls: [],
         intakePhotoPaths,
         completionPhotoPaths,
         finalAmount: registro.monto_final ?? configuredPrice ?? undefined,
@@ -311,9 +313,11 @@ async function buildGroomingRecords(args: {
     }));
 }
 
-export async function getAppData(options: { recordsLimit?: number | null; recordsOffset?: number; recordsBranchId?: number | null; includeReminderLogs?: boolean; paymentsForRecords?: boolean } = {}): Promise<AppData> {
+export async function getAppData(options: { recordsLimit?: number | null; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string; includeReminderLogs?: boolean; paymentsForRecords?: boolean; dashboardOnly?: boolean; agendaOnly?: boolean } = {}): Promise<AppData> {
   try {
     const supabase = await createUserSupabaseClient();
+    const dashboardOnly = options.dashboardOnly === true;
+    const agendaOnly = options.agendaOnly === true;
 
     const [
       branchesResult,
@@ -337,22 +341,22 @@ export async function getAppData(options: { recordsLimit?: number | null; record
       rpcCall<RpcListEnvelope<UsuarioRow>>(RPC_NAMES.usersList, { p_limite: null, p_offset: 0 }, supabase),
       rpcCall<RpcListEnvelope<PeluqueroRow>>(RPC_NAMES.groomersList, { p_limite: null, p_offset: 0 }, supabase),
       rpcCall<RpcListEnvelope<UsuarioSucursalRow>>(RPC_NAMES.userBranchesList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<ClienteRow>>(RPC_NAMES.customersList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<MascotaRow>>(RPC_NAMES.petsList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<TamanoRow>>(RPC_NAMES.sizesList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<ServicioRow>>(RPC_NAMES.servicesList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<PrecioServicioRow>>(RPC_NAMES.servicePricesList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<RpcListEnvelope<MetodoPagoRow>>(RPC_NAMES.paymentMethodsList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly ? emptyListResult<ClienteRow>() : rpcCall<RpcListEnvelope<ClienteRow>>(RPC_NAMES.customersList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly ? emptyListResult<MascotaRow>() : rpcCall<RpcListEnvelope<MascotaRow>>(RPC_NAMES.petsList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly ? emptyListResult<TamanoRow>() : rpcCall<RpcListEnvelope<TamanoRow>>(RPC_NAMES.sizesList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly ? emptyListResult<ServicioRow>() : rpcCall<RpcListEnvelope<ServicioRow>>(RPC_NAMES.servicesList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly ? emptyListResult<PrecioServicioRow>() : rpcCall<RpcListEnvelope<PrecioServicioRow>>(RPC_NAMES.servicePricesList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly || agendaOnly ? emptyListResult<MetodoPagoRow>() : rpcCall<RpcListEnvelope<MetodoPagoRow>>(RPC_NAMES.paymentMethodsList, { p_limite: null, p_offset: 0 }, supabase),
       rpcCall<RpcListEnvelope<CitaRow>>(RPC_NAMES.appointmentsList, { p_limite: null, p_offset: 0 }, supabase),
       rpcCall<RpcListEnvelope<RegistroServicioRow>>(RPC_NAMES.groomingRecordsList, {
         p_limite: options.recordsLimit ?? null,
         p_offset: options.recordsOffset ?? 0,
         p_sucursal_id: options.recordsBranchId ?? null
       }, supabase),
-      options.paymentsForRecords ? Promise.resolve<RpcResult<RpcListEnvelope<PagoRow>>>({ data: { datos: [], total: 0, limite: 0, offset: 0 }, error: null }) : rpcCall<RpcListEnvelope<PagoRow>>(RPC_NAMES.paymentsList, { p_limite: null, p_offset: 0 }, supabase),
-      options.includeReminderLogs === false ? Promise.resolve<RpcResult<RpcListEnvelope<RecordatorioCitaRow>>>({ data: { datos: [], total: 0, limite: 0, offset: 0 }, error: null }) : rpcCall<RpcListEnvelope<RecordatorioCitaRow>>(RPC_NAMES.reminderLogsList, { p_limite: null, p_offset: 0 }, supabase),
-      rpcCall<ConfiguracionSistemaRow>(RPC_NAMES.systemConfigGet, {}, supabase),
-      rpcCall<Record<string, unknown>>("usuarios_obtener_perfil_actual", {}, supabase)
+      dashboardOnly || agendaOnly || options.paymentsForRecords ? emptyListResult<PagoRow>() : rpcCall<RpcListEnvelope<PagoRow>>(RPC_NAMES.paymentsList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly || agendaOnly || options.includeReminderLogs === false ? emptyListResult<RecordatorioCitaRow>() : rpcCall<RpcListEnvelope<RecordatorioCitaRow>>(RPC_NAMES.reminderLogsList, { p_limite: null, p_offset: 0 }, supabase),
+      dashboardOnly || agendaOnly ? Promise.resolve(null) : rpcCall<ConfiguracionSistemaRow>(RPC_NAMES.systemConfigGet, {}, supabase),
+      dashboardOnly ? Promise.resolve(null) : rpcCall<Record<string, unknown>>("usuarios_obtener_perfil_actual", {}, supabase)
     ]);
 
     const branches = must(branchesResult, "branches").filter((branch) => branch.activo).map(mapBranch);
@@ -376,8 +380,8 @@ export async function getAppData(options: { recordsLimit?: number | null; record
       payments = (data ?? []) as PagoRow[];
     }
     const reminderLogs = must(reminderLogsResult, "recordatorios_citas");
-    const config = mustRow(configResult, "configuracion_sistema");
-    const profile = profileResult.data ?? {};
+    const config = dashboardOnly || agendaOnly ? { habilitar_calificaciones: true } : mustRow(configResult!, "configuracion_sistema");
+    const profile = dashboardOnly ? {} : profileResult?.data ?? {};
     const currentUserRole = String(profile.rol ?? "") as SystemRole;
     const currentGroomerId = Number(profile.peluquero_id);
 
@@ -430,13 +434,15 @@ export async function getAppData(options: { recordsLimit?: number | null; record
       groomerMap
     });
 
-    const groomingRecords = await buildGroomingRecords({
-      registros,
+    const recordAppointments = options.recordsDate
+      ? new Set(citas.filter((cita) => dateInGuatemala(cita.inicio_programado) === options.recordsDate).map((cita) => cita.id))
+      : undefined;
+    const groomingRecords = dashboardOnly || agendaOnly ? [] : await buildGroomingRecords({
+      registros: recordAppointments ? registros.filter((registro) => recordAppointments.has(registro.cita_id)) : registros,
       preciosServicios: precioServicios,
       serviceById,
       citaById,
-      customerNameByPetId,
-      supabase
+      customerNameByPetId
     });
 
     const serviceDurations = precioServicios.map((row) => ({

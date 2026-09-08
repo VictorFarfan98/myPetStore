@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { SucursalRow } from "@/lib/infrastructure/rpc/types";
-import { createSucursal, deleteSucursal, updateSucursal } from "@/lib/sucursales-actions";
+import { createSucursal, deleteSucursal, updateSucursal } from "../actions";
 import { DataTable } from "@/components/ui/data-table";
 
 const emptyForm = { id: "", nombre: "", direccion: "", telefono: "", activo: true };

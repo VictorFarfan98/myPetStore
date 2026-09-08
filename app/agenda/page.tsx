@@ -6,7 +6,7 @@ const AgendaCalendar = nextDynamic(() => import("./_components/agenda-calendar")
 export const dynamic = "force-dynamic";
 
 export default async function AgendaPage() {
-  const data = await getAppData();
+  const data = await getAppData({ agendaOnly: true });
 
   return (
     <AgendaCalendar data={data} />
