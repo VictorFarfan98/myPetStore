@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getAppData } from "@/lib/app-data";
+import { getHojasData } from "@/app/hojas/data";
 
 export async function GET() {
-  const data = await getAppData();
+  const data = await getHojasData({ includeReminderLogs: true });
   return NextResponse.json(data);
 }

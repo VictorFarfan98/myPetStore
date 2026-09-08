@@ -31,7 +31,7 @@ Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 `SUPABASE_SERVICE_ROLE_KEY` is only needed for trusted internal processes, not for the web application.
 
-Most pages now read through `lib/app-data.ts`, which loads live data through Supabase RPC.
+Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
 ## Roles operativos
 

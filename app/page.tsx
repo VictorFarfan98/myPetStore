@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
 import { StatCard } from "@/components/general/stat-card";
 import { StatusPill } from "@/components/general/status-pill";
-import { getAppData } from "@/lib/app-data";
+import { getDashboardData } from "./_lib/dashboard-data";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts } from "@/lib/domain/reports";
 import { roleLabels, statusLabels } from "@/lib/labels";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   await requireBackOfficeAccess();
-  const data = await getAppData({ dashboardOnly: true });
+  const data = await getDashboardData();
   const today = todayInGuatemala();
   const todaysAppointments = data.appointments.filter((appointment) =>
     appointment.scheduledStart.startsWith(today)
