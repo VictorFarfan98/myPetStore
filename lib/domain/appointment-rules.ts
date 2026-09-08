@@ -1,4 +1,4 @@
-import type { AppData, Appointment, AppointmentStatus, Service } from "../types";
+import type { AppData, Appointment, AppointmentStatus, Service } from "./types";
 
 const terminalStatuses: AppointmentStatus[] = ["completed", "cancelled", "no_show"];
 

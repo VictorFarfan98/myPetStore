@@ -4,7 +4,7 @@ import type {
   PrecioServicioInsertParams,
   PrecioServicioRow,
   PrecioServicioUpdateParams
-} from "./types";
+} from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function preciosServiciosInsertar(params: PrecioServicioInsertParams) {

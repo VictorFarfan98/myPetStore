@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { UsuarioInsertParams, UsuarioRow, UsuarioUpdateParams } from "./types";
+import type { UsuarioInsertParams, UsuarioRow, UsuarioUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function usuariosInsertar(params: UsuarioInsertParams) {

@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { clientesListarTodos } from "@/lib/rpc/clientes";
 import { cuponesListarTodos } from "@/lib/rpc/cupones";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { usuariosListarTodos, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
 
-const CuponesBrowser = nextDynamic(() => import("@/components/cupones-browser").then((module) => module.CuponesBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
+const CuponesBrowser = nextDynamic(() => import("./_components/cupones-browser").then((module) => module.CuponesBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 

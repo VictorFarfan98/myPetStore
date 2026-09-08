@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Scissors } from "lucide-react";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { redirect } from "next/navigation";
 

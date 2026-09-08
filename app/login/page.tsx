@@ -1,6 +1,7 @@
-import { PawPrint } from "lucide-react";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
+import logo from "../../logo/Mirandas logo.svg";
 
 const EMAIL_DOMAIN = "@mirandaspetboutique.com";
 
@@ -37,14 +38,9 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-cloud px-4 py-12">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 border-t-4 border-t-brand-gold bg-white p-8 shadow-panel">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gold text-brand-black">
-            <PawPrint className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-lg font-semibold text-ink">Miranda&apos;s Pet Boutique</p>
-            <p className="text-sm text-slate-500">Operación de grooming</p>
-          </div>
+        <div className="flex flex-col items-center gap-3">
+          <Image src={logo} alt="Miranda's Pet Boutique" width={180} height={142} className="h-auto w-44 object-contain" />
+          <p className="text-sm text-slate-500">Operación de grooming</p>
         </div>
 
         <div className="mt-8">

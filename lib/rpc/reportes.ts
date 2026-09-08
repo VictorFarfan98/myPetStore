@@ -2,7 +2,7 @@ import "server-only";
 
 import { rpcCall } from "./core";
 import { RPC_NAMES } from "./names";
-import type { ReportePeluquerosResult, ReporteSucursalesResult } from "./types";
+import type { ReportePeluquerosResult, ReporteSucursalesResult } from "@/lib/infrastructure/rpc/types";
 
 export function reportesPeluquerosObtener() {
   return rpcCall<ReportePeluquerosResult>(RPC_NAMES.groomerReport);

@@ -5,7 +5,7 @@ import { clientesListar } from "@/lib/rpc/clientes";
 import { mascotasBuscarListar, mascotasListar } from "@/lib/rpc/mascotas";
 import { tamanosListar } from "@/lib/rpc/tamanos";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
-import type { MascotasPageData, Customer, Pet, PetSizeOption } from "@/lib/types";
+import type { MascotasPageData, Customer, Pet, PetSizeOption } from "@/lib/domain/types";
 
 function text(value: unknown) {
   return String(value ?? "").trim();

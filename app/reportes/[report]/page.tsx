@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { reportesPeluquerosObtener, reportesSucursalesObtener } from "@/lib/rpc/reportes";
-import type { ReportePeluqueroRow, ReporteSucursalRow } from "@/lib/rpc/types";
+import type { ReportePeluqueroRow, ReporteSucursalRow } from "@/lib/infrastructure/rpc/types";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 
 const money = (value: number) => value.toLocaleString("es-GT", { style: "currency", currency: "GTQ" });

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { peluquerosListarTodos } from "@/lib/rpc/peluqueros";
 import { sucursalesListarTodos } from "@/lib/rpc/sucursales";
 import { usuariosListarTodos } from "@/lib/rpc/usuarios";
@@ -8,7 +8,7 @@ import { usuariosSucursalesListarTodos } from "@/lib/rpc/usuarios_sucursales";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
 
-const EquipoBrowser = nextDynamic(() => import("@/components/equipo-browser").then((module) => module.EquipoBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
+const EquipoBrowser = nextDynamic(() => import("./_components/equipo-browser").then((module) => module.EquipoBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 

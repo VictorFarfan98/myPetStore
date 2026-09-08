@@ -1,5 +1,5 @@
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { preciosServiciosListarTodos } from "@/lib/rpc/precios_servicios";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { tamanosListarTodos } from "@/lib/rpc/tamanos";
@@ -9,9 +9,9 @@ import { redirect } from "next/navigation";
 
 import nextDynamic from "next/dynamic";
 
-const ServiciosBrowser = nextDynamic(() => import("@/components/servicios-browser").then((module) => module.ServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
-const PreciosServiciosBrowser = nextDynamic(() => import("@/components/precios-servicios-browser").then((module) => module.PreciosServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
-const CatalogBrowser = nextDynamic(() => import("@/components/catalog-browser").then((module) => module.CatalogBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const ServiciosBrowser = nextDynamic(() => import("./_components/servicios-browser").then((module) => module.ServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const PreciosServiciosBrowser = nextDynamic(() => import("./_components/precios-servicios-browser").then((module) => module.PreciosServiciosBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const CatalogBrowser = nextDynamic(() => import("@/components/catalog/catalog-browser").then((module) => module.CatalogBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 

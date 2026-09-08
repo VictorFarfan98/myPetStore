@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { PaqueteCrearParams, PaqueteRow } from "./types";
+import type { PaqueteCrearParams, PaqueteRow } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function paquetesCrear(params: PaqueteCrearParams) {

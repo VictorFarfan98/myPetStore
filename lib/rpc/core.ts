@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
-import type { RpcError, RpcResult, RpcSqlState } from "./types";
+import type { RpcError, RpcResult, RpcSqlState } from "@/lib/infrastructure/rpc/types";
 
 const SQLSTATE_TO_HTTP_STATUS: Record<string, number> = {
   PA001: 403,
@@ -60,4 +60,3 @@ export function unwrapRpcResult<T>(result: RpcResult<T>): T {
 
   return result.data as T;
 }
-

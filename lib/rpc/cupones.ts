@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { CuponInsertParams, CuponRow, CuponUpdateParams } from "./types";
+import type { CuponInsertParams, CuponRow, CuponUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function cuponesInsertar(params: CuponInsertParams) {

@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { clientesActualizar, clientesBuscarListar, clientesEliminar, clientesFidelidadActualizar, clientesFidelidadReconciliar, clientesInsertar, clientesListar, clientesProgresoFidelidadListar } from "@/lib/rpc/clientes";
 import { unwrapRpcResult } from "@/lib/rpc/core";
-import type { ClientesData } from "@/lib/types";
-import type { ClienteFidelidadReconciliacionRow, ClienteProgresoFidelidadRow } from "@/lib/rpc/types";
+import type { ClientesData } from "@/lib/domain/types";
+import type { ClienteFidelidadReconciliacionRow, ClienteProgresoFidelidadRow } from "@/lib/infrastructure/rpc/types";
 import { toE164 } from "@/lib/phone";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
 

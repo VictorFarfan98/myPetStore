@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { citasActualizar, citasCancelar, citasEliminar, citasInsertar } from "@/lib/rpc/citas";
+import { createAppointment } from "@/lib/application/appointments";
+import { appointmentGateway } from "@/lib/infrastructure/appointments";
 
 function text(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
@@ -26,28 +27,31 @@ function source(formData: FormData) {
 }
 
 function params(formData: FormData) {
-  const mascotaId = id(formData, "mascota_id");
-  const sucursalId = id(formData, "sucursal_id");
-  const peluqueroId = id(formData, "peluquero_id");
-  const servicioId = id(formData, "servicio_id");
-  if (!mascotaId || !sucursalId || !peluqueroId || !servicioId) throw new Error("Completa sucursal, mascota, groomer y servicio.");
-  return { p_mascota_id: mascotaId, p_sucursal_id: sucursalId, p_peluquero_id: peluqueroId, p_servicio_id: servicioId, p_inicio_programado: dateTime(formData), p_origen: source(formData) };
+  const petId = id(formData, "mascota_id");
+  const branchId = id(formData, "sucursal_id");
+  const groomerId = id(formData, "peluquero_id");
+  const serviceId = id(formData, "servicio_id");
+  if (!petId || !branchId || !groomerId || !serviceId) throw new Error("Completa sucursal, mascota, groomer y servicio.");
+  return { petId, branchId, groomerId, serviceId, start: dateTime(formData), source: source(formData) };
 }
 
-function errorMessage(code?: string) {
-  if (code === "PV001") return "Los datos de la cita no son válidos.";
-  if (code === "PN001") return "No existe la configuración de precio y duración para este servicio.";
+function code(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error ? String(error.code) : undefined;
+}
+
+function errorMessage(errorCode?: string) {
+  if (errorCode === "PV001") return "Los datos de la cita no son válidos.";
+  if (errorCode === "PN001") return "No existe la configuración de precio y duración para este servicio.";
   return "No se pudo guardar la cita.";
 }
 
 export async function createCita(formData: FormData) {
   try {
-    const result = await citasInsertar(params(formData));
-    if (result.error) return { error: errorMessage(result.error.code) };
+    await createAppointment(params(formData), appointmentGateway);
     revalidatePath("/agenda");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo crear la cita." };
+    return { error: error instanceof Error && !code(error) ? error.message : errorMessage(code(error)) };
   }
 }
 
@@ -56,43 +60,42 @@ export async function updateCita(formData: FormData) {
   if (!citaId) return { error: "La cita seleccionada no es válida." };
   try {
     const base = params(formData);
-    const fin = text(formData, "fin_programado");
-    const estado = text(formData, "estado");
-    if (!fin || Number.isNaN(Date.parse(fin)) || !["programada", "atendida", "cancelada", "no_asistio"].includes(estado)) throw new Error("Los datos de actualización de la cita no son válidos.");
-    const result = await citasActualizar({ ...base, p_id: citaId, p_fin_programado: fin, p_estado: estado, p_activo: true });
-    if (result.error) return { error: errorMessage(result.error.code) };
+    const end = text(formData, "fin_programado");
+    const status = text(formData, "estado");
+    if (!end || Number.isNaN(Date.parse(end)) || !["programada", "atendida", "cancelada", "no_asistio"].includes(status)) throw new Error("Los datos de actualización de la cita no son válidos.");
+    await appointmentGateway.update({ p_id: citaId, p_sucursal_id: base.branchId, p_mascota_id: base.petId, p_peluquero_id: base.groomerId, p_servicio_id: base.serviceId, p_inicio_programado: base.start, p_fin_programado: end, p_estado: status, p_origen: base.source, p_activo: true });
     revalidatePath("/agenda");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar la cita." };
+    return { error: error instanceof Error && !code(error) ? error.message : errorMessage(code(error)) };
   }
 }
 
 export async function deleteCita(formData: FormData) {
   const citaId = id(formData, "id");
   if (!citaId) return { error: "La cita seleccionada no es válida." };
-  const result = await citasEliminar(citaId);
-  if (result.error) return { error: "No se pudo desactivar la cita." };
-  revalidatePath("/agenda");
-  return { ok: true };
+  try {
+    await appointmentGateway.remove(citaId);
+    revalidatePath("/agenda");
+    return { ok: true };
+  } catch {
+    return { error: "No se pudo desactivar la cita." };
+  }
 }
 
 export async function cancelCita(formData: FormData) {
   const citaId = id(formData, "cita_id");
-  const motivo = text(formData, "motivo");
+  const reason = text(formData, "motivo");
   if (!citaId) return { error: "La cita seleccionada no es válida." };
-  if (!motivo) return { error: "Escribe un motivo para cancelar la cita." };
+  if (!reason) return { error: "Escribe un motivo para cancelar la cita." };
   try {
-    const result = await citasCancelar({ p_cita_id: citaId, p_motivo: motivo });
-    if (result.error) {
-      if (result.error.code === "PN001") return { error: "La cita no existe." };
-      if (result.error.code === "PV001") return { error: "Escribe un motivo para cancelar la cita." };
-      return { error: "No se pudo cancelar la cita." };
-    }
+    await appointmentGateway.cancel(citaId, reason);
     revalidatePath("/agenda");
     revalidatePath("/hojas");
     return { ok: true };
-  } catch {
+  } catch (error) {
+    if (code(error) === "PN001") return { error: "La cita no existe." };
+    if (code(error) === "PV001") return { error: "Escribe un motivo para cancelar la cita." };
     return { error: "No se pudo cancelar la cita." };
   }
 }

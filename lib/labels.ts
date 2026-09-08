@@ -1,4 +1,4 @@
-import type { AppointmentSource, AppointmentStatus, PetSize, Role, Species } from "./types";
+import type { AppointmentSource, AppointmentStatus, PetSize, Role, Species } from "./domain/types";
 
 export const roleLabels: Record<Role, string> = {
   manager: "Gerencia",

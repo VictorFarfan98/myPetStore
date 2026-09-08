@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClienteFidelidadReconciliacionRow, ClienteInsertParams, ClienteProgresoFidelidadRow, ClienteRow, ClienteUpdateParams } from "./types";
+import type { ClienteFidelidadReconciliacionRow, ClienteInsertParams, ClienteProgresoFidelidadRow, ClienteRow, ClienteUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function clientesInsertar(params: ClienteInsertParams) {

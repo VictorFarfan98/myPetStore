@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { CitaInsertParams, CitaRow, CitaUpdateParams, CitasAgendaParams, CitasMotivoParams, CitasReprogramarParams } from "./types";
+import type { CitaInsertParams, CitaRow, CitaUpdateParams, CitasAgendaParams, CitasMotivoParams, CitasReprogramarParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function citasInsertar(params: CitaInsertParams) {

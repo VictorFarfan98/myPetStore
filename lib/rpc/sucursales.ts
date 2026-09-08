@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { SucursalInsertParams, SucursalRow, SucursalUpdateParams } from "./types";
+import type { SucursalInsertParams, SucursalRow, SucursalUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function sucursalesInsertar(params: SucursalInsertParams) {
@@ -32,4 +32,3 @@ export function sucursalesActualizar(params: SucursalUpdateParams) {
 export function sucursalesEliminar(p_id: number) {
   return rpcCall<SucursalRow>("sucursales_eliminar", { p_id });
 }
-

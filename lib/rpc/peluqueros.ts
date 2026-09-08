@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { PeluqueroInsertParams, PeluqueroRow, PeluqueroUpdateParams } from "./types";
+import type { PeluqueroInsertParams, PeluqueroRow, PeluqueroUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function peluquerosInsertar(params: PeluqueroInsertParams) {

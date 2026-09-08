@@ -9,7 +9,7 @@ import type {
   RegistroServicioFotoRow,
   RegistroServicioFotosAgregarParams,
   RegistrosServicioCompletarParams
-} from "./types";
+} from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function registrosServicioInsertar(params: RegistroServicioInsertParams) {

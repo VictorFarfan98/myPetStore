@@ -1,8 +1,8 @@
 import { CalendarClock, CheckCircle2, ClipboardList, Scissors, ShieldCheck, UsersRound } from "lucide-react";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
-import { StatusPill } from "@/components/status-pill";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
+import { StatCard } from "@/components/general/stat-card";
+import { StatusPill } from "@/components/general/status-pill";
 import { getAppData } from "@/lib/app-data";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts } from "@/lib/domain/reports";

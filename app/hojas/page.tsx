@@ -1,5 +1,5 @@
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { getAppData } from "@/lib/app-data";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import { isMatch } from "date-fns";
@@ -8,7 +8,7 @@ import nextDynamic from "next/dynamic";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const LazyHojasBrowser = nextDynamic(() => import("@/components/hojas-browser").then((module) => module.HojasBrowser), { loading: () => <div className="h-[32rem] animate-pulse rounded-lg bg-slate-100" /> });
+const LazyHojasBrowser = nextDynamic(() => import("./_components/hojas-browser").then((module) => module.HojasBrowser), { loading: () => <div className="h-[32rem] animate-pulse rounded-lg bg-slate-100" /> });
 
 export default async function HojasPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string; sucursal_id?: string; fecha?: string }> }) {
   const params = await searchParams;

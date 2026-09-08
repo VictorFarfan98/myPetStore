@@ -17,26 +17,13 @@ import type {
   ServicioRow,
   SucursalRow,
   TamanoRow,
+  PeluqueroRow,
   UsuarioRow,
   UsuarioSucursalRow,
   RpcListEnvelope,
   RpcResult
-} from "./rpc/types";
-import type { AppData, AppointmentSource, AppointmentStatus, PetSize, Role, Species, SystemRole } from "./types";
-
-type PeluqueroRow = {
-  id: number;
-  nombre: string;
-  telefono: string | null;
-  color_calendario: string | null;
-  activo: boolean;
-  usuario_id: string | null;
-};
-
-type LoadParams<T> = {
-  data: T | null;
-  error: unknown;
-};
+} from "./infrastructure/rpc/types";
+import type { AppData, AppointmentSource, AppointmentStatus, PetSize, Role, Species, SystemRole } from "./domain/types";
 
 function toIso(value: Date | string | null | undefined) {
   if (!value) return undefined;

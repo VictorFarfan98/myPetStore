@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { clientesListarTodos } from "@/lib/rpc/clientes";
 import { paquetesListar } from "@/lib/rpc/paquetes";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { usuariosListarTodos, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
 
-const PaquetesBrowser = nextDynamic(() => import("@/components/paquetes-browser").then((module) => module.PaquetesBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
+const PaquetesBrowser = nextDynamic(() => import("./_components/paquetes-browser").then((module) => module.PaquetesBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 

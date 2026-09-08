@@ -4,7 +4,7 @@ import type {
   RecordatorioCitaDeleteParams,
   RecordatorioCitaInsertParams,
   RecordatorioCitaRow
-} from "./types";
+} from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function recordatoriosCitasInsertar(params: RecordatorioCitaInsertParams) {
@@ -32,4 +32,3 @@ export function recordatoriosCitasListarTodos(p_limite: number | null = null, p_
 export function recordatoriosCitasEliminar(params: RecordatorioCitaDeleteParams) {
   return rpcCall<RecordatorioCitaRow>("recordatorios_citas_eliminar", params);
 }
-

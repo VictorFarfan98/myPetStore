@@ -1,12 +1,12 @@
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { getClientes } from "@/lib/clientes-actions";
 import { requireBackOfficeAccess } from "@/lib/access";
 import nextDynamic from "next/dynamic";
 
 export const dynamic = "force-dynamic";
 
-const ClientesBrowser = nextDynamic(() => import("@/components/clientes-browser").then((module) => module.ClientesBrowser), { loading: () => <div className="mt-6 h-96 animate-pulse rounded-lg bg-slate-100" /> });
+const ClientesBrowser = nextDynamic(() => import("./_components/clientes-browser").then((module) => module.ClientesBrowser), { loading: () => <div className="mt-6 h-96 animate-pulse rounded-lg bg-slate-100" /> });
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
   const profile = await requireBackOfficeAccess();

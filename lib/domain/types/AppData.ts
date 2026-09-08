@@ -1,0 +1,32 @@
+import type { Appointment } from "./Appointment";
+import type { Branch } from "./Branch";
+import type { Customer } from "./Customer";
+import type { GroomingRecord } from "./GroomingRecord";
+import type { PaymentMethod } from "./PaymentMethod";
+import type { Pet } from "./Pet";
+import type { PetSizeOption } from "./PetSizeOption";
+import type { ReminderLog } from "./ReminderLog";
+import type { Service } from "./Service";
+import type { ServiceDuration } from "./ServiceDuration";
+import type { ServicePayment } from "./ServicePayment";
+import type { SystemRole } from "./SystemRole";
+import type { User } from "./User";
+
+export type AppData = {
+  currentUserRole?: SystemRole;
+  currentGroomerId?: number;
+  ratingsEnabled?: boolean;
+  branches: Branch[];
+  users: User[];
+  customers: Customer[];
+  pets: Pet[];
+  sizes?: PetSizeOption[];
+  services: Service[];
+  serviceDurations?: ServiceDuration[];
+  paymentMethods?: PaymentMethod[];
+  payments?: ServicePayment[];
+  appointments: Appointment[];
+  groomingRecords: GroomingRecord[];
+  groomingRecordsTotal?: number;
+  reminderLogs: ReminderLog[];
+};

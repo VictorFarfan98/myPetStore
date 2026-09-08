@@ -1,5 +1,5 @@
 import { statusLabels } from "../labels";
-import type { AppData, Appointment, AppointmentStatus } from "../types";
+import type { AppData, Appointment, AppointmentStatus } from "./types";
 import { isTerminalStatus } from "./appointment-rules";
 import { minutesBetween } from "./date-time";
 

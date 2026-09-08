@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { TamanoInsertParams, TamanoRow, TamanoUpdateParams } from "./types";
+import type { TamanoInsertParams, TamanoRow, TamanoUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function tamanosInsertar(params: TamanoInsertParams) {

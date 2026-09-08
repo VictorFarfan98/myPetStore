@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { MascotaInsertParams, MascotaRow, MascotaUpdateParams } from "./types";
+import type { MascotaInsertParams, MascotaRow, MascotaUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function mascotasInsertar(params: MascotaInsertParams) {

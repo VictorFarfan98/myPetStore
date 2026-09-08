@@ -6,7 +6,7 @@ import { mascotasActualizar, mascotasEliminar, mascotasInsertar } from "@/lib/rp
 import { mascotasObtenerHistorial } from "@/lib/rpc/relaciones";
 import { registrosServicioFotosListar } from "@/lib/rpc/registros_servicio";
 import { toE164 } from "@/lib/phone";
-import type { MascotaHistoryItem } from "@/lib/types";
+import type { MascotaHistoryItem } from "@/lib/domain/types";
 
 function text(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();

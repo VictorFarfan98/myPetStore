@@ -1,12 +1,12 @@
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { getMascotasPageData } from "@/lib/mascotas-data";
 import { requireBackOfficeAccess } from "@/lib/access";
 import nextDynamic from "next/dynamic";
 
 export const dynamic = "force-dynamic";
 
-const MascotasBrowser = nextDynamic(() => import("@/components/mascotas-browser").then((module) => module.MascotasBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
+const MascotasBrowser = nextDynamic(() => import("./_components/mascotas-browser").then((module) => module.MascotasBrowser), { loading: () => <div className="mt-6 h-[36rem] animate-pulse rounded-lg bg-slate-100" /> });
 
 export default async function MascotasPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
   await requireBackOfficeAccess();

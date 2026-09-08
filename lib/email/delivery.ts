@@ -7,11 +7,10 @@ import {
   notificacionesEmailReclamarPendiente,
   notificacionesEmailReintentar
 } from "@/lib/rpc/notificaciones_email";
-import type { EmailNotificationRow } from "@/lib/rpc/types";
+import type { EmailNotificationRow } from "@/lib/infrastructure/rpc/types";
+import type { DeliveryResult } from "@/lib/infrastructure/email/types/DeliveryResult";
 import { SendServiceCompletedEmail } from "./send-service-completed-email";
 import { createEmailProvider } from "./provider";
-
-type DeliveryResult = "sent" | "failed" | "skipped";
 
 async function deliver(row: EmailNotificationRow): Promise<DeliveryResult> {
   const token = row.procesando_token;
