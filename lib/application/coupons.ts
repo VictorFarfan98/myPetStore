@@ -1,5 +1,5 @@
 import { todayInGuatemala } from "@/lib/domain/date-time";
-import type { ApplyCouponInput, Coupon, CouponGateway } from "@/lib/application/types";
+import type { ApplyCouponInput, Coupon, CouponGateway } from "./types";
 
 function available(coupon: Coupon, serviceId: number, today: string) {
   return (coupon.serviceId === null || coupon.serviceId === serviceId)

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { AlertTriangle, CalendarPlus, CheckCircle2, Wand2 } from "lucide-react";
-import { hasGroomerConflict } from "../_lib/appointment-rules";
+import { hasGroomerConflict } from "@/lib/domain/appointment-rules";
 import { todayInGuatemala } from "@/lib/domain/date-time";
-import { buildReminderMessage } from "../_lib/reminder-formatting";
+import { buildReminderMessage } from "@/lib/domain/reminder-formatting";
 import type { AppData, Appointment } from "@/lib/domain/types";
 import { cancelCita, createCita, deleteCita, updateCita } from "../actions";
 import { SearchableSelect } from "@/components/ui/searchable-select";

@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { applyCoupon as applyCouponUseCase, couponName, listAvailableCoupons } from "./_lib/coupons";
-import { replacePayments } from "./_lib/payments";
+import { applyCoupon as applyCouponUseCase, couponName, listAvailableCoupons } from "@/lib/application/coupons";
+import { replacePayments } from "@/lib/application/payments";
 import { couponGateway } from "@/lib/infrastructure/coupons";
 import { paymentGateway } from "@/lib/infrastructure/payments";
 

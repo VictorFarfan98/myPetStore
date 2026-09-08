@@ -1,4 +1,4 @@
-import type { Payment, PaymentGateway } from "@/lib/application/types";
+import type { Payment, PaymentGateway } from "./types";
 
 function cents(value: string | number) {
   const amount = Number(value);

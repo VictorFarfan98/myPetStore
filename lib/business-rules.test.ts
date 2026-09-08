@@ -36,11 +36,8 @@ vi.mock("./rpc/cupones", () => ({
 }));
 vi.mock("./email/delivery", () => ({ sendNewServiceCompletedEmail: mocks.sendEmail }));
 
-import {
-  canTransitionStatus
-} from "./domain/appointment-rules";
-import { hasGroomerConflict } from "../app/agenda/_lib/appointment-rules";
-import { buildReminderMessage } from "../app/agenda/_lib/reminder-formatting";
+import { canTransitionStatus, hasGroomerConflict } from "./domain/appointment-rules";
+import { buildReminderMessage } from "./domain/reminder-formatting";
 import { savePayments } from "../app/hojas/actions";
 import { saveHoja } from "../app/hojas/service-record-actions";
 import { getCompletedByBranch, getCompletedByGroomer } from "./domain/reports";

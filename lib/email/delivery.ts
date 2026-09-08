@@ -9,7 +9,6 @@ import {
 } from "@/lib/rpc/notificaciones_email";
 import type { EmailNotificationRow } from "@/lib/infrastructure/rpc/types";
 import type { DeliveryResult } from "@/lib/infrastructure/email/types/DeliveryResult";
-import { SendServiceCompletedEmail } from "./send-service-completed-email";
 import { createEmailProvider } from "./provider";
 
 async function deliver(row: EmailNotificationRow): Promise<DeliveryResult> {
@@ -23,7 +22,7 @@ async function deliver(row: EmailNotificationRow): Promise<DeliveryResult> {
   }
 
   try {
-    const result = await new SendServiceCompletedEmail(configured.provider).send({
+    const result = await configured.provider.sendServiceCompleted({
       notificationId: row.id,
       to: row.destinatario,
       clientName: row.cliente_nombre,
