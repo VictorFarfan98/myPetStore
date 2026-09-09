@@ -86,7 +86,7 @@ Refactor only the large grooming client component into cohesive React components
 
 ### Individual prompt
 
-> Refactor `components/hojas-browser.tsx` into the smallest coherent set of React component files, preserving current UI and behavior. Separate the signature pad, photo previews, payment editor, service-sheet form, completion form, and rating modal only where the split improves ownership or testability. Keep server actions and browser-only code on the correct side of the Client Component boundary. Avoid a new component framework, global state, generic form abstraction, or HTML files. Run TypeScript/lint checks relevant to the changed files.
+> Refactor `hojas-browser.tsx` into the smallest coherent set of React component files, preserving current UI and behavior. Separate the signature pad, photo previews, payment editor, service-sheet form, completion form, and rating modal only where the split improves ownership or testability. Keep server actions and browser-only code on the correct side of the Client Component boundary. Avoid a new component framework, global state, generic form abstraction, or HTML files. Run TypeScript/lint checks relevant to the changed files.
 
 ## 09 — Add focused UI workflow tests
 
