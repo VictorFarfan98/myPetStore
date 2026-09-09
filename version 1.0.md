@@ -106,7 +106,7 @@ Remove logs that print form data, payment values, full inputs, or raw RPC result
 
 ### Individual prompt
 
-> Inspect logging in `lib/`, especially payment, grooming-sheet, RPC, and email delivery flows. Remove debug logs that expose form data, payment details, full parameters, or raw RPC results. Preserve concise server-side error logs needed for operations, without secrets or user-sensitive payloads. Do not change user-visible messages or business behavior. Run lint after the edit.
+> Inspect logging in `lib/` and any other places, especially payment, grooming-sheet, RPC, and email delivery flows. Remove debug logs that expose form data, payment details, full parameters, or raw RPC results. Preserve concise server-side error logs needed for operations, without secrets or user-sensitive payloads. Do not change user-visible messages or business behavior. Run lint after the edit.
 
 ## 11 — Add optional local Supabase integration coverage
 

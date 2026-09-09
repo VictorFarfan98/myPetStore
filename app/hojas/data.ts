@@ -141,8 +141,8 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
         timestamp: toIso(log.enviado_en) ?? new Date().toISOString()
       }))
     };
-  } catch (error) {
-    console.error("No se pudieron cargar las hojas de servicio.", error);
+  } catch {
+    console.error("No se pudieron cargar las hojas de servicio.");
     return emptyAppData;
   }
 }

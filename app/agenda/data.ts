@@ -90,8 +90,8 @@ export async function getAgendaData(): Promise<AppData> {
         groomerMap
       })
     };
-  } catch (error) {
-    console.error("No se pudo cargar la agenda.", error);
+  } catch {
+    console.error("No se pudo cargar la agenda.");
     return emptyAppData;
   }
 }

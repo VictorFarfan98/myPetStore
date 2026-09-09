@@ -17,7 +17,6 @@ export function registrosServicioInsertar(params: RegistroServicioInsertParams) 
 }
 
 export function registrosServicioIniciar(params: RegistroServicioIniciarParams) {
-  console.log("registrosServicioIniciar params", params);
   return rpcCall<RegistroServicioRow>("registros_servicio_iniciar", params);
 }
 
@@ -40,7 +39,6 @@ export function registrosServicioListarTodos(p_limite: number | null = null, p_o
 }
 
 export function registrosServicioActualizar(params: RegistroServicioUpdateParams) {
-  console.log("registrosServicioActualizar params", params);
   return rpcCall<RegistroServicioRow>("registros_servicio_actualizar", params);
 }
 

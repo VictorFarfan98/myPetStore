@@ -28,7 +28,7 @@ export async function updateConfiguracionSistema(formData: FormData) {
   });
 
   if (result.error) {
-    console.error("Error al actualizar configuración del sistema", { code: result.error.code, message: result.error.message });
+    console.error("Error al actualizar configuración del sistema", { code: result.error.code });
     return { error: result.error.code === "PV001" ? "Los datos de configuración no son válidos." : "No se pudo guardar la configuración." };
   }
 

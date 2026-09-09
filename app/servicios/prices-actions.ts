@@ -21,7 +21,7 @@ function validate(formData: FormData) {
 }
 
 function errorMessage(error: { code?: string; message?: string }) {
-  console.error("Error en RPC de precios_servicios", { code: error.code, message: error.message });
+  console.error("Error en RPC de precios_servicios", { code: error.code });
   if (error.code === "PC001") return "Ya existe un precio para ese servicio, especie y tamaño.";
   if (error.code === "PV001") return "Los datos del precio no son válidos.";
   return "No se pudo guardar el precio del servicio.";
@@ -34,7 +34,7 @@ export async function createPrecioServicio(formData: FormData) {
     revalidatePath("/servicios");
     return { ok: true };
   } catch (error) {
-    console.error("Error al crear precio del servicio", error);
+    console.error("Error al crear precio del servicio");
     return { error: error instanceof Error ? error.message : "No se pudo crear el precio del servicio." };
   }
 }
@@ -46,7 +46,7 @@ export async function updatePrecioServicio(formData: FormData) {
     revalidatePath("/servicios");
     return { ok: true };
   } catch (error) {
-    console.error("Error al actualizar precio del servicio", error);
+    console.error("Error al actualizar precio del servicio");
     return { error: error instanceof Error ? error.message : "No se pudo actualizar el precio del servicio." };
   }
 }

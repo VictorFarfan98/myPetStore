@@ -16,7 +16,7 @@ export async function saveCalificacionGroomer(formData: FormData) {
     p_calificacion_notas: notes || null
   });
   if (result.error) {
-    console.error("Error al guardar calificación del groomer", { code: result.error.code, message: result.error.message });
+    console.error("Error al guardar calificación del groomer", { code: result.error.code });
     if (result.error.code === "PC001") return { error: "Esta hoja ya tiene una calificación." };
     if (result.error.code === "PV001") return { error: "La calificación no es válida o está deshabilitada." };
     return { error: "No se pudo guardar la calificación." };

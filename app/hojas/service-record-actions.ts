@@ -106,8 +106,8 @@ export async function loadHojaPhotos(recordId: number) {
 
   try {
     return { photos: await loadServiceRecordPhotos(recordId) };
-  } catch (error) {
-    console.error("No se pudieron cargar las fotos de la hoja.", error);
+  } catch {
+    console.error("No se pudieron cargar las fotos de la hoja.");
     return { photos: [], error: "No se pudieron cargar las fotos." };
   }
 }

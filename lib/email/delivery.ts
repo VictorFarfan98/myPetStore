@@ -31,14 +31,14 @@ async function deliver(row: EmailNotificationRow): Promise<DeliveryResult> {
     });
     const marked = await notificacionesEmailMarcarEnviada(row.id, token, result.messageId ?? null);
     if (marked.error || marked.data !== true) {
-      console.error("Email delivery completed but notification state could not be updated", { notificationId: row.id });
+      console.error("Email delivery completed but notification state could not be updated");
       return "failed";
     }
     return "sent";
   } catch {
-    console.error("Email delivery failed", { notificationId: row.id, reason: "email_send_failed" });
+    console.error("Email delivery failed", { reason: "email_send_failed" });
     const marked = await notificacionesEmailMarcarFallida(row.id, token, "email_send_failed");
-    if (marked.error) console.error("Email notification failure state could not be updated", { notificationId: row.id });
+    if (marked.error) console.error("Email notification failure state could not be updated");
     return "failed";
   }
 }
@@ -51,7 +51,7 @@ export async function sendNewServiceCompletedEmail(recordId: number) {
     if (claimed.error || !claimed.data) return "skipped" as const;
     return deliver(claimed.data);
   } catch {
-    console.error("Email notification preparation failed", { recordId, reason: "email_notification_unavailable" });
+    console.error("Email notification preparation failed", { reason: "email_notification_unavailable" });
     return "skipped" as const;
   }
 }
