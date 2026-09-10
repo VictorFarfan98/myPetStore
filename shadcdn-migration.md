@@ -6,8 +6,12 @@ This file uses the requested filename `shadcdn-migration.md`; the library name i
 
 - Next.js App Router with TypeScript.
 - Tailwind CSS 3.4.15.
-- No Bootstrap and no shadcn/ui installed yet.
+- No Bootstrap; the minimum shadcn/ui foundation is installed for the dashboard.
 - Existing reusable UI includes:
+  - `components/ui/button.tsx`
+  - `components/ui/card.tsx`
+  - `components/ui/badge.tsx`
+  - `components/ui/table.tsx`
   - `components/ui/data-table.tsx`
   - `components/ui/searchable-select.tsx`
   - `components/general/stat-card.tsx`
@@ -39,13 +43,13 @@ Reduce repeated Tailwind markup by introducing shadcn/ui components gradually, f
 
 ### Phase 0 — Foundation
 
-- [ ] Inspect the current Tailwind, TypeScript path aliases, and existing UI components.
-- [ ] Initialize shadcn/ui only if its current CLI is compatible with the existing Tailwind v3 setup.
-- [ ] Keep components in `components/ui` and use the existing project conventions.
-- [ ] Add only the first primitives needed by the dashboard: likely `button`, `card`, `badge`, and `table`.
-- [ ] Add the shared `cn` utility only if the generated components require it.
-- [ ] Preserve the current brand colors, typography, focus rings, radius, and shadows.
-- [ ] Do not remove existing components yet.
+- [x] Inspect the current Tailwind, TypeScript path aliases, and existing UI components.
+- [x] Initialize the shadcn/ui foundation while preserving the existing Tailwind v3 setup.
+- [x] Keep components in `components/ui` and use the existing project conventions.
+- [x] Add only the first primitives needed by the dashboard: `button`, `card`, `badge`, and `table`.
+- [x] Add the shared `cn` utility used by the foundation components.
+- [x] Preserve the current brand colors, typography, focus rings, radius, and shadows.
+- [x] Do not remove existing components yet.
 
 ### Phase 1 — Dashboard
 
@@ -132,6 +136,8 @@ Migrate only the dashboard presentation to the existing shadcn/ui primitives. St
 Do not refactor unrelated routes. Do not move business logic into presentation components. Do not replace working native HTML controls without a concrete benefit. Keep the current visual identity by mapping shadcn styles to the existing brand tokens instead of introducing a new theme.
 
 After editing, report the changed files, any styling differences, and anything intentionally left for a later feature migration.
+
+Update the relevant checklist items in `shadcdn-migration.md`: mark only verified work as `[x]` and leave incomplete or future work as `[ ]`.
 ```
 
 ## Prompt 3 — Clients migration
@@ -144,6 +150,8 @@ Migrate only the clients feature presentation to the established shadcn/ui primi
 Preserve every existing Server Action, Supabase RPC call, validation rule, Spanish message, loading state, error state, success state, customer search behavior, and permission boundary. Keep route-private components in app/clientes/_components and shared primitives in components/ui.
 
 Use native controls when they already provide the required behavior. Make the smallest working diff and remove only styles that are genuinely replaced.
+
+Update the relevant checklist items in `shadcdn-migration.md`: mark only verified work as `[x]` and leave incomplete or future work as `[ ]`.
 ```
 
 ## Prompt 4 — Pets migration
@@ -156,6 +164,8 @@ Migrate only the pets feature presentation to the same shadcn/ui primitives used
 Preserve pet creation and editing, customer search, native date and number inputs, photo handling, service history loading, pagination, delete behavior, Server Actions, Supabase RPCs, Spanish text, and accessibility. Do not change business logic or data contracts.
 
 Keep route-private types and components in app/mascotas/_components. Keep reusable UI in components/ui. Make the smallest working diff and report any controls intentionally left native.
+
+Update the relevant checklist items in `shadcdn-migration.md`: mark only verified work as `[x]` and leave incomplete or future work as `[ ]`.
 ```
 
 ## Prompt 5 — Feature review
@@ -166,6 +176,8 @@ Read shadcdn-migration.md and AGENTS.md. Review only the current feature's shadc
 Check for duplicated UI markup, unnecessary new abstractions, accidental business-logic changes, changed Supabase or Server Action behavior, missing Spanish labels/messages, broken responsive layouts, missing focus states, keyboard issues, and unused imports or styles.
 
 Do not rewrite the feature. Report findings by file and line, then make only clearly safe cleanup changes that are directly related to this migration. Leave unrelated improvements for later.
+
+Update the relevant checklist items in `shadcdn-migration.md`: mark only verified review or cleanup work as `[x]` and leave incomplete or future work as `[ ]`.
 ```
 
 ## Prompt 6 — Shared component consolidation
@@ -180,6 +192,8 @@ Refactor DataTable to use shadcn Table primitives while preserving its current p
 Do not change Supabase calls, Server Actions, route behavior, permissions, business rules, Spanish text, or public component contracts without documenting the reason. Do not leave duplicate pre-shadcn shared components in use. Keep native HTML only where it is required browser behavior or the underlying primitive used by shadcn/ui.
 
 After editing, search all callers of the shared components, report the changed files, and identify any intentionally retained native behavior.
+
+Update the relevant checklist items in `shadcdn-migration.md`: mark only verified work as `[x]` and leave incomplete or future work as `[ ]`.
 ```
 
 ## Suggested working rule
