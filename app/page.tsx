@@ -2,11 +2,12 @@ import { CalendarClock, CheckCircle2, ClipboardList, Scissors, ShieldCheck, User
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
 import { StatCard } from "@/components/general/stat-card";
-import { StatusPill } from "@/components/general/status-pill";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { getDashboardData } from "./_lib/dashboard-data";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts } from "@/lib/domain/reports";
-import { roleLabels, statusLabels } from "@/lib/labels";
+import { roleLabels, statusLabels, statusTone } from "@/lib/labels";
 import { requireBackOfficeAccess } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
@@ -32,10 +33,10 @@ export default async function DashboardPage() {
           title="Panel"
           description="Indicadores principales para entender como va el dia entre sucursales, groomers y citas activas."
           action={
-            <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-panel">
+            <Card className="px-4 py-3 text-sm">
               <p className="font-semibold text-ink">Zona horaria</p>
               <p className="text-slate-500">America/Guatemala · Espanol GT</p>
-            </div>
+            </Card>
           }
         />
 
@@ -67,7 +68,7 @@ export default async function DashboardPage() {
         </section>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel">
+          <Card className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-ink">Estado del dia</h2>
@@ -78,7 +79,12 @@ export default async function DashboardPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {Object.entries(statusLabels).map(([status, label]) => (
                 <div key={status} className="rounded-lg border border-slate-200 p-3">
-                  <StatusPill status={status as keyof typeof statusLabels} />
+                  <Badge
+                    variant="outline"
+                    className={`border-transparent ${statusTone[status as keyof typeof statusTone]}`}
+                  >
+                    {label}
+                  </Badge>
                   <p className="mt-3 text-2xl font-semibold text-ink">
                     {statusCounts[status as keyof typeof statusCounts]}
                   </p>
@@ -86,9 +92,9 @@ export default async function DashboardPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel">
+          <Card className="p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-ink">Equipo activo</h2>
@@ -103,13 +109,13 @@ export default async function DashboardPage() {
                     <p className="font-medium text-ink">{user.name}</p>
                     <p className="text-xs text-slate-500">{user.email}</p>
                   </div>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-jade">
+                  <Badge variant="outline" className="border-transparent bg-white text-jade">
                     {roleLabels[user.role]}
-                  </span>
+                  </Badge>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </section>
       </PageContainer>
   );

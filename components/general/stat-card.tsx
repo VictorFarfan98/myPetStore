@@ -1,8 +1,9 @@
 import type { StatCardProps } from "./types/StatCardProps";
+import { Card } from "@/components/ui/card";
 
 export function StatCard({ label, value, hint, icon: Icon }: StatCardProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-panel">
+    <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-slate-500">{label}</p>
@@ -13,6 +14,6 @@ export function StatCard({ label, value, hint, icon: Icon }: StatCardProps) {
         </span>
       </div>
       <p className="mt-3 text-sm text-slate-500">{hint}</p>
-    </section>
+    </Card>
   );
 }

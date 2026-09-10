@@ -53,11 +53,11 @@ Reduce repeated Tailwind markup by introducing shadcn/ui components gradually, f
 
 ### Phase 1 — Dashboard
 
-- [ ] Migrate dashboard cards to shadcn `Card` primitives without changing `StatCard`'s public props.
-- [ ] Migrate dashboard status labels to `Badge` only where it improves consistency.
+- [x] Migrate dashboard cards to shadcn `Card` primitives without changing `StatCard`'s public props.
+- [x] Migrate dashboard status labels to `Badge` only where it improves consistency.
 - [ ] Migrate dashboard tables to shadcn table primitives only if the existing `DataTable` behavior is preserved.
-- [ ] Keep dashboard data loading and server-side orchestration unchanged.
-- [ ] Remove duplicated styling only after the replacement is visually equivalent.
+- [x] Keep dashboard data loading and server-side orchestration unchanged.
+- [x] Remove duplicated styling only after the replacement is visually equivalent.
 
 ### Phase 2 — Clients
 
@@ -98,13 +98,13 @@ After the feature routes are migrated, finish the shared components so the appli
 
 ## Definition of done for each feature
 
-- [ ] No business logic, Supabase call, RPC contract, route behavior, or permission rule changed.
-- [ ] Repeated visual patterns use shared UI primitives instead of duplicated markup.
-- [ ] User-facing text remains Spanish.
-- [ ] Labels, focus states, keyboard access, disabled states, and error announcements remain accessible.
-- [ ] Loading, empty, error, and success states still work.
-- [ ] Existing design tokens remain the source of truth.
-- [ ] Unused imports and obsolete styles are removed.
+- [x] No business logic, Supabase call, RPC contract, route behavior, or permission rule changed.
+- [x] Repeated visual patterns use shared UI primitives instead of duplicated markup.
+- [x] User-facing text remains Spanish.
+- [x] Labels, focus states, keyboard access, disabled states, and error announcements remain accessible.
+- [x] Loading, empty, error, and success states still work.
+- [x] Existing design tokens remain the source of truth.
+- [x] Unused imports and obsolete styles are removed.
 - [ ] The feature is visually checked at mobile and desktop widths.
 
 ## Final migration definition of done
