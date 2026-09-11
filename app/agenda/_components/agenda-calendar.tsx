@@ -104,16 +104,35 @@ function buildEvent(data: AppData, appointment: Appointment): GroomingCalendarEv
   };
 }
 
-export function AgendaCalendar({ data }: { data: AppData }) {
+export function AgendaCalendar({
+  data,
+  initialDate = todayInGuatemala(),
+  initialView = "week",
+  initialBranchId = null
+}: {
+  data: AppData;
+  initialDate?: string;
+  initialView?: View;
+  initialBranchId?: number | null;
+}) {
   const router = useRouter();
   const isWorker = data.currentUserRole === "groomer" || data.currentUserRole === "driver";
   const isGroomer = data.currentUserRole === "groomer";
   const [isRefreshing, startRefreshing] = useTransition();
-  const [selectedBranchId, setSelectedBranchId] = useState<number | "all">("all");
+  const [selectedBranchId, setSelectedBranchId] = useState<number | "all">(initialBranchId ?? "all");
   const [selectedGroomerId, setSelectedGroomerId] = useState<number | "all">("all");
-  const [selectedDate, setSelectedDate] = useState(new Date(`${todayInGuatemala()}T12:00:00-06:00`));
-  const [selectedView, setSelectedView] = useState<View>("week");
+  const [selectedDate, setSelectedDate] = useState(new Date(`${initialDate}T12:00:00-06:00`));
+  const [selectedView, setSelectedView] = useState<View>(initialView);
   const [modalState, setModalState] = useState<{ date: string; time: string; appointment?: Appointment } | null>(null);
+
+  const updateCalendar = (date: Date, view = selectedView, branchId = selectedBranchId) => {
+    setSelectedDate(date);
+    setSelectedView(view);
+    setSelectedBranchId(branchId);
+    const params = new URLSearchParams({ date: dateForInput(date), view });
+    if (branchId !== "all") params.set("branch", String(branchId));
+    startRefreshing(() => router.push(`/agenda?${params.toString()}`));
+  };
 
   const selectedBranch = data.branches.find((branch) => branch.id === selectedBranchId);
   const groomers = data.users.filter(
@@ -164,7 +183,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                   }`}
                   variant={selectedView === view ? "secondary" : "ghost"}
                   type="button"
-                  onClick={() => setSelectedView(view)}
+                onClick={() => updateCalendar(selectedDate, view)}
                 >
                   {viewLabels[view]}
                 </Button>
@@ -176,7 +195,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                 size="icon"
                 variant="ghost"
                 type="button"
-                onClick={() => setSelectedDate(navigateDate(selectedDate, selectedView, -1))}
+                onClick={() => updateCalendar(navigateDate(selectedDate, selectedView, -1))}
                 aria-label="Anterior"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -185,7 +204,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                 className="h-10 rounded-none border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
                 variant="ghost"
                 type="button"
-                onClick={() => setSelectedDate(new Date())}
+                onClick={() => updateCalendar(new Date(`${todayInGuatemala()}T12:00:00-06:00`))}
               >
                 Hoy
               </Button>
@@ -194,7 +213,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                 size="icon"
                 variant="ghost"
                 type="button"
-                onClick={() => setSelectedDate(navigateDate(selectedDate, selectedView, 1))}
+                onClick={() => updateCalendar(navigateDate(selectedDate, selectedView, 1))}
                 aria-label="Siguiente"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -204,8 +223,9 @@ export function AgendaCalendar({ data }: { data: AppData }) {
               className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               value={selectedBranchId}
               onChange={(event) => {
-                setSelectedBranchId(event.target.value === "all" ? "all" : Number(event.target.value));
+                const branchId = event.target.value === "all" ? "all" : Number(event.target.value);
                 setSelectedGroomerId("all");
+                updateCalendar(selectedDate, selectedView, branchId);
               }}
             >
               <option value="all">Todas las sucursales</option>
@@ -231,7 +251,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
               className="w-auto text-sm"
               type="date"
               value={dateForInput(selectedDate)}
-              onChange={(event) => setSelectedDate(new Date(`${event.target.value}T12:00:00-06:00`))}
+              onChange={(event) => updateCalendar(new Date(`${event.target.value}T12:00:00-06:00`))}
             />
             {!isWorker && <Button
               className="text-sm shadow-panel"
@@ -277,10 +297,10 @@ export function AgendaCalendar({ data }: { data: AppData }) {
               yesterday: "Ayer"
             }}
             min={atHour(selectedDate, 8)}
-            onNavigate={(date) => setSelectedDate(date)}
+            onNavigate={(date) => updateCalendar(date)}
             onSelectEvent={(event) => { if (!isWorker) openAppointmentModal(event.start, event.appointment); }}
             onSelectSlot={(slotInfo: SlotInfo) => { if (!isWorker) openAppointmentModal(slotInfo.start); }}
-            onView={(view) => setSelectedView(view)}
+            onView={(view) => updateCalendar(selectedDate, view)}
             popup
             selectable={!isWorker}
             startAccessor="start"

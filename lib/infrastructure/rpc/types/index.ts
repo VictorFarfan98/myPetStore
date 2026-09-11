@@ -3,6 +3,7 @@ export type { AuditoriaRow } from "./AuditoriaRow";
 export type { CalificacionGroomerInsertParams } from "./CalificacionGroomerInsertParams";
 export type { CalificacionGroomerRow } from "./CalificacionGroomerRow";
 export type { CitaInsertParams } from "./CitaInsertParams";
+export type { CitaAgendaRow } from "./CitaAgendaRow";
 export type { CitaRow } from "./CitaRow";
 export type { CitaUpdateParams } from "./CitaUpdateParams";
 export type { CitasAgendaParams } from "./CitasAgendaParams";

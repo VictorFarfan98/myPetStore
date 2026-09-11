@@ -1,5 +1,6 @@
 import type {
   CitaRow,
+  CitaAgendaRow,
   ClienteRow,
   MascotaRow,
   PeluqueroRow,
@@ -55,7 +56,7 @@ export function normalizeRole(value: string | null | undefined): Role {
   return "manager";
 }
 
-export function normalizeStatus(cita: CitaRow, registro?: RegistroServicioRow): AppointmentStatus {
+export function normalizeStatus(cita: Pick<CitaRow, "estado">, registro?: Pick<RegistroServicioRow, "estado">): AppointmentStatus {
   if (registro?.estado === "completado" || cita.estado === "atendida") return "completed";
   if (registro?.estado === "en_progreso") return "in_progress";
   if (cita.estado === "cancelada") return "cancelled";
@@ -214,6 +215,24 @@ export function buildAppointments(args: {
         createdById: args.createdByMap.get(cita.creada_por_usuario_id) ?? 0
       };
     });
+}
+
+export function buildAgendaAppointments(rows: CitaAgendaRow[]) {
+  return rows
+    .filter((row) => row.activo)
+    .map((row) => ({
+      id: row.id,
+      branchId: row.sucursal.id,
+      petId: row.mascota.id,
+      groomerId: row.peluquero?.id ?? 0,
+      serviceIds: [row.servicio.id],
+      scheduledStart: row.inicio_programado,
+      scheduledEnd: row.fin_programado,
+      status: normalizeStatus(row, row.registro_servicio?.activo ? row.registro_servicio : undefined),
+      source: normalizeSource(row.origen),
+      notes: "",
+      createdById: 0
+    }));
 }
 
 export async function buildGroomingRecords(args: {
