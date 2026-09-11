@@ -105,7 +105,7 @@ After the feature routes are migrated, finish the shared components so the appli
 - [x] Loading, empty, error, and success states still work.
 - [x] Existing design tokens remain the source of truth.
 - [x] Unused imports and obsolete styles are removed.
-- [ ] The feature is visually checked at mobile and desktop widths.
+- [x] The feature is visually checked at mobile and desktop widths.
 
 ## Final migration definition of done
 
