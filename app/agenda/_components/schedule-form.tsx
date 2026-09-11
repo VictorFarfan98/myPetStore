@@ -7,6 +7,9 @@ import { todayInGuatemala } from "@/lib/domain/date-time";
 import { buildReminderMessage } from "@/lib/domain/reminder-formatting";
 import type { AppData, Appointment } from "@/lib/domain/types";
 import { cancelCita, createCita, deleteCita, updateCita } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const sourceValues: Record<Appointment["source"], string> = {
@@ -127,7 +130,7 @@ export function ScheduleForm({
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Sucursal
           <select className="focus-ring rounded-lg border border-slate-300 px-3 py-2" value={branchId} onChange={(event) => {
             const nextBranchId = Number(event.target.value);
@@ -140,20 +143,20 @@ export function ScheduleForm({
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Mascota
           <SearchableSelect options={petOptions} value={petId || null} onChange={(value) => setPetId(value ?? 0)} placeholder="Buscar mascota, dueño o teléfono" />
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Groomer
           <select className="focus-ring rounded-lg border border-slate-300 px-3 py-2" value={groomerId} onChange={(event) => setGroomerId(Number(event.target.value))}>
             {groomers.map((groomer) => (
               <option key={groomer.id} value={groomer.id}>{groomer.name}</option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Servicio
           <select className="focus-ring rounded-lg border border-slate-300 px-3 py-2" value={serviceId} onChange={(event) => setServiceId(Number(event.target.value))}>
             {primaryServices.map((service) => (
@@ -162,16 +165,16 @@ export function ScheduleForm({
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Fecha
-          <input className="focus-ring rounded-lg border border-slate-300 px-3 py-2" name="fecha" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">
+          <Input className="mt-0" name="fecha" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Hora
-          <input className="focus-ring rounded-lg border border-slate-300 px-3 py-2" name="hora" type="time" value={time} onChange={(event) => setTime(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700 md:col-span-2">
+          <Input className="mt-0" name="hora" type="time" value={time} onChange={(event) => setTime(event.target.value)} />
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium text-slate-700 md:col-span-2">
           Origen
           <select className="focus-ring rounded-lg border border-slate-300 px-3 py-2" name="origen" value={source} onChange={(event) => setSource(event.target.value)}>
             <option value="presencial">Mostrador</option>
@@ -182,7 +185,7 @@ export function ScheduleForm({
             <option value="pauta_instagram">Pauta Instagram</option>
             <option value="servicio_domicilio">Servicio a domicilio</option>
           </select>
-        </label>
+        </Label>
       </div>
 
       <div className={`mt-5 rounded-lg border p-3 text-sm ${hasConflict ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
@@ -208,9 +211,9 @@ export function ScheduleForm({
       <input name="estado" type="hidden" value={appointment?.status === "cancelled" ? "cancelada" : appointment?.status === "no_show" ? "no_asistio" : ["completed", "in_progress", "checked_in"].includes(appointment?.status ?? "") ? "atendida" : "programada"} readOnly />
       <input name="fin_programado" type="hidden" value={endIso} readOnly />
       <div className="mt-5 flex gap-3">
-        <button className="focus-ring rounded-lg bg-jade px-4 py-2.5 font-semibold text-white disabled:opacity-60" disabled={isPending} type="submit">{isPending ? "Guardando..." : appointment ? "Guardar cambios" : "Crear cita"}</button>
-        {appointment && <button className="focus-ring rounded-lg border border-amber-200 px-4 py-2.5 font-semibold text-amber-800" disabled={isPending} type="button" onClick={cancel}>Cancelar cita</button>}
-        {appointment && <button className="focus-ring rounded-lg border border-red-200 px-4 py-2.5 font-semibold text-red-700" disabled={isPending} type="button" onClick={remove}>Desactivar</button>}
+        <Button className="bg-jade text-white hover:bg-jade/90" disabled={isPending} type="submit">{isPending ? "Guardando..." : appointment ? "Guardar cambios" : "Crear cita"}</Button>
+        {appointment && <Button className="border-amber-200 text-amber-800 hover:bg-amber-50" disabled={isPending} type="button" variant="outline" onClick={cancel}>Cancelar cita</Button>}
+        {appointment && <Button className="border-red-200 text-red-700 hover:bg-red-50" disabled={isPending} type="button" variant="outline" onClick={remove}>Desactivar</Button>}
       </div>
       {message && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{message}</p>}
     </form>

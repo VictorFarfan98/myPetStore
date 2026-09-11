@@ -55,7 +55,7 @@ Reduce repeated Tailwind markup by introducing shadcn/ui components gradually, f
 
 - [x] Migrate dashboard cards to shadcn `Card` primitives without changing `StatCard`'s public props.
 - [x] Migrate dashboard status labels to `Badge` only where it improves consistency.
-- [ ] Migrate dashboard tables to shadcn table primitives only if the existing `DataTable` behavior is preserved.
+- [x] Migrate dashboard tables to shadcn table primitives only if the existing `DataTable` behavior is preserved. The dashboard has no route-specific table; the shared `DataTable` already preserves its behavior through `Table` primitives.
 - [x] Keep dashboard data loading and server-side orchestration unchanged.
 - [x] Remove duplicated styling only after the replacement is visually equivalent.
 

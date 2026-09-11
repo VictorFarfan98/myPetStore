@@ -11,6 +11,9 @@ import { CalendarPlus, ChevronLeft, ChevronRight, LoaderCircle, MapPin, X } from
 import { getAppointmentDetails } from "../_lib/appointment-details";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 import type { AppData, Appointment } from "@/lib/domain/types";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { ScheduleForm } from "./schedule-form";
 import type { GroomingCalendarEvent } from "./types/GroomingCalendarEvent";
 
@@ -154,42 +157,48 @@ export function AgendaCalendar({ data }: { data: AppData }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-slate-300 bg-white p-1">
               {(["day", "week", "month"] as View[]).map((view) => (
-                <button
+                <Button
                   key={view}
-                  className={`focus-ring rounded-md px-3 py-1.5 text-sm font-semibold transition ${
-                    selectedView === view ? "bg-jade text-white" : "text-slate-600 hover:bg-cloud"
+                  className={`h-auto rounded-md px-3 py-1.5 text-sm font-semibold transition ${
+                    selectedView === view ? "" : "text-slate-600 hover:bg-cloud"
                   }`}
+                  variant={selectedView === view ? "secondary" : "ghost"}
                   type="button"
                   onClick={() => setSelectedView(view)}
                 >
                   {viewLabels[view]}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="flex items-center rounded-lg border border-slate-300 bg-white">
-              <button
-                className="focus-ring flex h-10 w-10 items-center justify-center rounded-l-lg text-slate-600 hover:bg-cloud"
+              <Button
+                className="rounded-l-lg text-slate-600 hover:bg-cloud"
+                size="icon"
+                variant="ghost"
                 type="button"
                 onClick={() => setSelectedDate(navigateDate(selectedDate, selectedView, -1))}
                 aria-label="Anterior"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                className="focus-ring h-10 border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
+              </Button>
+              <Button
+                className="h-10 rounded-none border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
+                variant="ghost"
                 type="button"
                 onClick={() => setSelectedDate(new Date())}
               >
                 Hoy
-              </button>
-              <button
-                className="focus-ring flex h-10 w-10 items-center justify-center rounded-r-lg text-slate-600 hover:bg-cloud"
+              </Button>
+              <Button
+                className="rounded-r-lg text-slate-600 hover:bg-cloud"
+                size="icon"
+                variant="ghost"
                 type="button"
                 onClick={() => setSelectedDate(navigateDate(selectedDate, selectedView, 1))}
                 aria-label="Siguiente"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <select
               className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -218,26 +227,27 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                 </option>
               ))}
             </select>
-            <input
-              className="focus-ring h-10 rounded-lg border border-slate-300 px-3 text-sm"
+            <Input
+              className="w-auto text-sm"
               type="date"
               value={dateForInput(selectedDate)}
               onChange={(event) => setSelectedDate(new Date(`${event.target.value}T12:00:00-06:00`))}
             />
-            {!isWorker && <button
-              className="focus-ring inline-flex h-10 items-center gap-2 rounded-lg bg-brand-black px-4 text-sm font-semibold text-white shadow-panel transition hover:bg-brand-black"
+            {!isWorker && <Button
+              className="text-sm shadow-panel"
+              variant="secondary"
               type="button"
               onClick={() => openAppointmentModal(atHour(selectedDate, 9))}
             >
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
               Agendar cita
-            </button>}
+            </Button>}
           </div>
         </div>
       </header>
 
       <div className="min-h-0 flex-1 p-3">
-        <div className="relative h-full rounded-lg border border-slate-200 bg-white p-3 shadow-panel" aria-busy={isRefreshing}>
+        <Card className="relative h-full p-3" aria-busy={isRefreshing}>
           <div className="mb-3 text-center text-sm font-bold capitalize text-ink">
             {calendarTitle(selectedDate, selectedView)}
           </div>
@@ -289,7 +299,7 @@ export function AgendaCalendar({ data }: { data: AppData }) {
               </div>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {modalState && !isWorker && (
@@ -302,14 +312,16 @@ export function AgendaCalendar({ data }: { data: AppData }) {
                   {modalState.date} · {modalState.time}
                 </h2>
               </div>
-              <button
-                className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-cloud hover:text-ink"
+              <Button
+                className="text-slate-500 hover:bg-cloud hover:text-ink"
+                size="icon"
+                variant="ghost"
                 type="button"
                 onClick={() => setModalState(null)}
                 aria-label="Cerrar modal"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <ScheduleForm
               key={`${modalState.date}-${modalState.time}`}

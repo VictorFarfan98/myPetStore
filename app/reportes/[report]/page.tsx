@@ -3,6 +3,8 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { reportesPeluquerosObtener, reportesSucursalesObtener } from "@/lib/rpc/reportes";
 import type { ReportePeluqueroRow, ReporteSucursalRow } from "@/lib/infrastructure/rpc/types";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
@@ -16,9 +18,9 @@ function ReportError() {
 function GroomerReport({ rows }: { rows: ReportePeluqueroRow[] }) {
   return (
     <div className="mt-6 space-y-4">
-      {rows.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">No hay groomers activos para mostrar.</p>}
+      {rows.length === 0 && <Card className="p-5 text-sm text-slate-500">No hay groomers activos para mostrar.</Card>}
       {rows.map((row) => (
-        <article key={row.peluquero_id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel">
+        <Card key={row.peluquero_id} className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold text-ink">{row.peluquero_nombre}</h2>
@@ -41,7 +43,7 @@ function GroomerReport({ rows }: { rows: ReportePeluqueroRow[] }) {
             <p>Servicios adicionales: <strong>{money(row.monto_adicionales)}</strong></p>
             <p>Total generado: <strong className="text-jade">{money(row.monto_total_generado)}</strong></p>
           </div>
-        </article>
+        </Card>
       ))}
     </div>
   );
@@ -52,12 +54,7 @@ function ReportTable({ title, rows }: { title: string; rows: ReportePeluqueroRow
     <section>
       <h3 className="mb-2 font-semibold text-ink">{title}</h3>
       {rows.length === 0 ? <p className="rounded-lg border border-slate-200 p-3 text-sm text-slate-500">Sin registros.</p> : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-500"><tr><th className="px-3 py-2 font-medium">Servicio</th><th className="px-3 py-2 text-right font-medium">Cantidad</th><th className="px-3 py-2 text-right font-medium">Generado</th></tr></thead>
-            <tbody>{rows.map((item) => <tr key={item.servicio_id} className="border-t border-slate-200"><th className="px-3 py-2 font-medium text-ink">{item.servicio_nombre}</th><td className="px-3 py-2 text-right text-slate-600">{item.cantidad}</td><td className="px-3 py-2 text-right text-slate-600">{money(item.monto_total)}</td></tr>)}</tbody>
-          </table>
-        </div>
+        <div className="overflow-x-auto rounded-lg border border-slate-200"><Table className="text-left text-sm"><TableHeader className="bg-slate-50 text-slate-500"><TableRow><TableHead className="h-auto px-3 py-2 font-medium normal-case tracking-normal">Servicio</TableHead><TableHead className="h-auto px-3 py-2 text-right font-medium normal-case tracking-normal">Cantidad</TableHead><TableHead className="h-auto px-3 py-2 text-right font-medium normal-case tracking-normal">Generado</TableHead></TableRow></TableHeader><TableBody>{rows.map((item) => <TableRow key={item.servicio_id}><TableCell className="px-3 py-2 font-medium text-ink">{item.servicio_nombre}</TableCell><TableCell className="px-3 py-2 text-right text-slate-600">{item.cantidad}</TableCell><TableCell className="px-3 py-2 text-right text-slate-600">{money(item.monto_total)}</TableCell></TableRow>)}</TableBody></Table></div>
       )}
     </section>
   );
@@ -66,8 +63,8 @@ function ReportTable({ title, rows }: { title: string; rows: ReportePeluqueroRow
 function BranchReport({ rows }: { rows: ReporteSucursalRow[] }) {
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-2">
-      {rows.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">No hay sucursales disponibles para mostrar.</p>}
-      {rows.map((row) => <article key={row.sucursal_id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel"><div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold text-ink">{row.sucursal_nombre}</h2><p className="mt-1 text-sm text-slate-500">{row.direccion}</p></div><MapPin className="h-5 w-5 text-jade" aria-hidden="true" /></div><p className="mt-2 text-sm text-slate-500">{row.telefono}</p><div className="mt-5 grid grid-cols-2 gap-3 text-sm"><p className="rounded-lg bg-cloud p-3"><span className="block text-slate-500">Completadas</span><strong className="text-2xl text-ink">{row.completadas}</strong></p><p className="rounded-lg bg-cloud p-3"><span className="block text-slate-500">Próximas</span><strong className="text-2xl text-ink">{row.proximas}</strong></p></div></article>)}
+      {rows.length === 0 && <Card className="p-5 text-sm text-slate-500">No hay sucursales disponibles para mostrar.</Card>}
+      {rows.map((row) => <Card key={row.sucursal_id} className="p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold text-ink">{row.sucursal_nombre}</h2><p className="mt-1 text-sm text-slate-500">{row.direccion}</p></div><MapPin className="h-5 w-5 text-jade" aria-hidden="true" /></div><p className="mt-2 text-sm text-slate-500">{row.telefono}</p><div className="mt-5 grid grid-cols-2 gap-3 text-sm"><p className="rounded-lg bg-cloud p-3"><span className="block text-slate-500">Completadas</span><strong className="text-2xl text-ink">{row.completadas}</strong></p><p className="rounded-lg bg-cloud p-3"><span className="block text-slate-500">Próximas</span><strong className="text-2xl text-ink">{row.proximas}</strong></p></div></Card>)}
     </div>
   );
 }

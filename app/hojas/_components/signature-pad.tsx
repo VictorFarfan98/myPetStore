@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 export function SignaturePad({ name, label, defaultValue, required = false, onValidityChange }: { name: string; label: string; defaultValue?: string; required?: boolean; onValidityChange?: (valid: boolean) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -47,9 +49,9 @@ export function SignaturePad({ name, label, defaultValue, required = false, onVa
   }
 
   return <div className="grid gap-1 text-sm font-medium text-slate-700">
-    <label htmlFor={name}>{label}</label>
+    <Label htmlFor={name}>{label}</Label>
     <canvas id={name} ref={canvasRef} width={800} height={240} onPointerDown={start} onPointerMove={draw} onPointerUp={() => { drawing.current = false; setValue(canvasRef.current?.toDataURL("image/png") ?? ""); }} onPointerCancel={() => { drawing.current = false; }} className="h-32 w-full touch-none rounded-lg border border-slate-300 bg-white" aria-label={label} />
     <input name={name} type="hidden" value={value} required={required} readOnly />
-    <button type="button" onClick={clear} className="focus-ring w-fit text-xs font-semibold text-slate-600">Limpiar firma</button>
+    <Button type="button" onClick={clear} className="h-auto w-fit p-0 text-xs font-semibold text-slate-600" variant="link">Limpiar firma</Button>
   </div>;
 }
