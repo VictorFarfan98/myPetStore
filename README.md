@@ -19,8 +19,8 @@ El precio promocional de los servicios principales se configura opcionalmente en
 ## Run locally
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open `http://localhost:3000`.
