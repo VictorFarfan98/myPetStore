@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { forwardRef, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariantClasses = {
@@ -17,17 +17,13 @@ const buttonSizeClasses = {
   icon: "h-10 w-10"
 } as const;
 
-export function Button({
-  className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ComponentProps<"button"> & {
+export const Button = forwardRef<HTMLButtonElement, ComponentProps<"button"> & {
   variant?: keyof typeof buttonVariantClasses;
   size?: keyof typeof buttonSizeClasses;
-}) {
+}>(function Button({ className, variant = "default", size = "default", ...props }, ref) {
   return (
     <button
+      ref={ref}
       className={cn(
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors",
         buttonVariantClasses[variant],
@@ -37,4 +33,4 @@ export function Button({
       {...props}
     />
   );
-}
+});

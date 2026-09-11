@@ -87,14 +87,14 @@ Migrate only when useful and reuse the primitives already established:
 
 After the feature routes are migrated, finish the shared components so the application uses shadcn/ui consistently:
 
-- [ ] Refactor `components/ui/data-table.tsx` to use shadcn `Table` primitives while preserving its current props, empty state, and responsive layout.
-- [ ] Replace `SearchableSelect`'s native datalist implementation with a shadcn-style `Combobox` using `Popover` and `Command`, preserving keyboard and accessibility behavior.
-- [ ] Refactor `StatCard` to use shadcn `Card` primitives without changing its public props.
-- [ ] Refactor `StatusPill` to use shadcn `Badge` variants without changing status labels or tones.
-- [ ] Keep `PageHeader` as a focused layout component, but use shadcn primitives for any buttons, badges, or other controls it renders.
-- [ ] Replace remaining repeated shared UI patterns with the established shadcn primitives.
-- [ ] Remove obsolete shared styling only after all callers use the replacement.
-- [ ] Verify all migrated shared components across every route that uses them.
+- [x] Refactor `components/ui/data-table.tsx` to use shadcn `Table` primitives while preserving its current props, empty state, and responsive layout.
+- [x] Replace `SearchableSelect`'s native datalist implementation with a shadcn-style `Combobox` using `Popover` and `Command`, preserving keyboard and accessibility behavior.
+- [x] Refactor `StatCard` to use shadcn `Card` primitives without changing its public props.
+- [x] Refactor `StatusPill` to use shadcn `Badge` variants without changing status labels or tones.
+- [x] Keep `PageHeader` as a focused layout component, but use shadcn primitives for any buttons, badges, or other controls it renders.
+- [x] Replace remaining repeated shared UI patterns with the established shadcn primitives.
+- [x] Remove obsolete shared styling only after all callers use the replacement.
+- [x] Verify all migrated shared components across every route that uses them.
 
 ## Definition of done for each feature
 
@@ -109,10 +109,10 @@ After the feature routes are migrated, finish the shared components so the appli
 
 ## Final migration definition of done
 
-- [ ] All reusable UI components in `components/ui` and `components/general` use shadcn/ui primitives where an equivalent exists.
-- [ ] `DataTable`, `SearchableSelect`, `StatCard`, `StatusPill`, and shared controls retain their existing public APIs unless a deliberate API change is documented.
-- [ ] No route still depends on a duplicated pre-shadcn version of a shared component.
-- [ ] Native HTML remains only where it is required browser behavior or the underlying primitive used by shadcn/ui.
+- [x] All reusable UI components in `components/ui` and `components/general` use shadcn/ui primitives where an equivalent exists.
+- [x] `DataTable`, `SearchableSelect`, `StatCard`, `StatusPill`, and shared controls retain their existing public APIs unless a deliberate API change is documented.
+- [x] No route still depends on a duplicated pre-shadcn version of a shared component.
+- [x] Native HTML remains only where it is required browser behavior or the underlying primitive used by shadcn/ui.
 
 ## Prompt 1 — Foundation setup
 
