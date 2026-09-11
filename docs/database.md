@@ -1,0 +1,223 @@
+# Database, security, storage, and operations
+
+This document covers database initialization, Supabase security, operational roles, notifications, and storage.
+
+The SQL files and migrations are authoritative. See the [RPC reference](rpc.md) for application-facing RPC conventions and details.
+
+## Clasificaciones y servicios adicionales
+
+`tamanos.especie` separa las clasificaciones por especie: los perros usan tamaños y los gatos usan `Pelo corto` o `Pelo largo`. El nombre `tamano_id` se conserva temporalmente en los RPC existentes para mantener compatibilidad.
+
+Los servicios adicionales reutilizan `servicios` con `es_adicional = TRUE`. Incluyen los tipos de shampoo, Rapado y Desenredo de nudos; nunca pueden usarse como servicio principal. Su precio fijo se configura directamente en `servicios.precio`; `precios_servicios` queda para los servicios principales. Las selecciones de una hoja se guardan en `registros_servicio_adicionales` con precio y duración históricos.
+
+El precio promocional de los servicios principales se configura opcionalmente en cada fila de `precios_servicios` con `precio_promocional`. El gerente decide en la hoja de servicio si lo aplica mediante `usar_promocion`; las hojas existentes conservan su precio histórico.
+
+## Database setup
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+
+`SUPABASE_SERVICE_ROLE_KEY` is only needed for trusted internal processes, not for the web application.
+
+Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
+
+## Roles operativos
+
+La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.
+
+La migración `supabase/migrations/20260901000000_fix_user_profile_creation_permissions.sql` corrige la validación del UUID de Auth al crear perfiles desde Equipo sin exponer permisos sobre `auth.users`.
+
+La migración `supabase/migrations/20260903000000_fix_branch_deactivation_audit_permissions.sql` permite que la desactivación de una sucursal registre correctamente la cancelación automática de citas futuras.
+
+Los reportes solo están disponibles para `administrador`, `propietario` y `encargado`. Los pagos solo pueden registrarlos esos roles, excepto el pago automático de Q0 generado por un cupón automático del 100%.
+
+Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
+
+## Notificaciones de servicio completado
+
+La migración `supabase/migrations/20260831000200_add_email_notifications.sql` crea el historial idempotente de correos y sus RPC protegidas. La ruta `/correos` permite consultar por rango de fechas o cliente y reintentar envíos fallidos respetando el acceso a sucursales.
+
+Para habilitar Gmail en Vercel configura `EMAIL_PROVIDER=gmail`, `EMAIL_FROM_NAME`, `GMAIL_USER` y `GMAIL_APP_PASSWORD`. Si faltan variables, los servicios siguen operando y la notificación queda marcada como fallida con un motivo seguro.
+
+Configuración manual de Gmail:
+
+1. Crea una cuenta dedicada para el Pet Shop y no uses una cuenta personal.
+2. En la cuenta dedicada, activa la verificación en dos pasos desde Seguridad de Google.
+3. En Seguridad, abre `Contraseñas de aplicaciones`, crea una aplicación llamada `MyPetStore` y copia la contraseña generada de 16 caracteres.
+4. Guarda esa contraseña en Vercel como `GMAIL_APP_PASSWORD`, junto con `GMAIL_USER`, `EMAIL_FROM_NAME` y `EMAIL_PROVIDER=gmail`; redepliega sin publicar la contraseña en el repositorio.
+
+
+## Initialization
+
+Advertencia: setup.sql es destructivo. Cada ejecución elimina y recrea únicamente los objetos relacionales propios de esta aplicación. Debe usarse para inicialización y reinicios controlados, no como migración sobre una base con datos que deban conservarse.
+
+## SQL files
+
+Archivo
+
+Responsabilidad
+
+setup.sql
+
+Tipos, tablas, restricciones, índices, triggers estructurales, auditoría de DELETE físico y datos iniciales.
+
+rpc.sql
+
+Helpers privados, políticas RLS, permisos directos y todas las funciones RPC públicas.
+
+supabase_storage.sql
+
+Crea o actualiza de forma idempotente el bucket privado petstore y sus políticas para fotos de servicio. No elimina archivos existentes.
+
+## Initialization order
+
+Ejecutar setup.sql.
+
+Ejecutar rpc.sql.
+
+Ejecutar supabase_storage.sql una vez o cuando se quiera reafirmar la configuración del bucket.
+
+For an existing database, also apply pending migrations from `supabase/migrations/` after initialization.
+
+setup.sql no elimina el bucket petstore ni los objetos almacenados. rpc.sql puede volver a ejecutarse sin borrar tablas ni datos: recrea sus propias políticas, permisos, helpers y funciones.
+
+## User initialization
+
+Las credenciales se crean manualmente en Supabase Auth. Después debe crearse el perfil correspondiente en public.usuarios usando exactamente el UUID de auth.users.id.
+
+Para el arranque inicial, crea manualmente al menos:
+
+un usuario activo con rol administrador;
+
+un usuario activo con rol propietario.
+
+Un trigger impide desactivar, degradar o eliminar físicamente al último usuario activo de cada uno de esos roles.
+
+## Architecture
+
+La aplicación usa un enfoque RPC-first:
+
+Next.js valida la sesión Supabase del usuario.
+
+Next.js crea un cliente Supabase de servidor asociado al JWT del usuario.
+
+Next.js llama supabase.rpc(...).
+
+La función se ejecuta normalmente como SECURITY INVOKER y obtiene la identidad con auth.uid().
+
+La función vuelve a validar usuario activo, rol y acceso por sucursal.
+
+RLS limita las filas accesibles.
+
+Constraints y triggers preservan la integridad aun si una función tiene un error.
+
+Las funciones complejas de historial usan SECURITY DEFINER únicamente cuando necesitan leer relaciones históricas que exceden la visibilidad fila por fila. Estas funciones validan el usuario explícitamente, fijan search_path = '' y no exponen helpers internos como API pública.
+
+## service_role
+
+service_role queda reservado para procesos internos como recordatorios automáticos, mantenimiento y tareas administrativas del servidor. Esta clave omite RLS y jamás debe llegar al navegador. Algunas RPC de negocio exigen un usuario humano porque deben llenar campos como creado_por_usuario_id; para esas operaciones se debe usar la sesión authenticated del empleado.
+
+## Direct table access
+
+authenticated tiene acceso directo a tablas bajo RLS. La aplicación puede usar `.from(...)` cuando resulte conveniente, pero las RPC son la interfaz principal.
+
+El acceso directo puede omitir:
+
+validaciones transaccionales de flujos complejos;
+
+auditoría generada por RPC;
+
+canje atómico de cupones;
+
+reemplazo atómico de pagos;
+
+Cuando una hoja en progreso ya tiene firma de entrega y el total de pagos coincide con el monto final, `pagos_reemplazar_lista` la marca como completada dentro de la misma transacción.
+
+sincronización entre citas, mascotas y registros de servicio.
+
+Por eso, las escrituras funcionales de la aplicación deben preferir RPC. El DELETE físico directo está restringido a administrador y propietario; las RPC <tabla>_eliminar realizan soft delete. Aun con permiso RLS, una eliminación física puede ser rechazada por foreign keys ON DELETE RESTRICT cuando exista historial relacionado.
+
+## RLS summary
+
+Área
+
+Encargado
+
+Administrador/propietario
+
+usuarios
+
+Solo lectura de su propia fila
+
+Acceso global
+
+usuarios_sucursales
+
+Solo sus asignaciones
+
+Acceso global
+
+clientes, mascotas
+
+Lectura y cambios globales según reglas de activos
+
+Acceso global, incluidos inactivos
+
+Catálogos
+
+Lectura de registros activos
+
+Administración completa
+
+Citas, servicios, pagos y recordatorios
+
+Según sucursales asignadas
+
+Acceso global
+
+Cupones
+
+Lectura
+
+Administración completa
+
+Paquetes
+
+No
+
+Administración completa
+
+Configuración
+
+Lectura
+
+Actualización
+
+Auditorías
+
+Solo auditorías de sucursales asignadas; no ve auditorías globales
+
+Todas las auditorías
+
+DELETE físico
+
+No
+
+Sí, bajo RLS y con auditoría automática en tablas sensibles
+
+## Storage
+
+El bucket petstore es privado. Actualmente no impone límite de tamaño ni tipos MIME. Los prefijos sugeridos son:
+
+pets/
+signatures/
+services/
+
+`supabase_storage.sql` permite a usuarios autenticados subir y leer objetos bajo `services/`. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas, sin usar `SUPABASE_SERVICE_ROLE_KEY`.
+
+Las fotos de servicio se guardan bajo `services/{cita_id}/{ingreso|egreso}/`. PostgreSQL conserva cada ruta en `registros_servicio_fotos`; el índice `(registro_servicio_id, momento, id)` optimiza las consultas por hoja y por momento. La aplicación no limita la cantidad de fotos, pero valida un máximo de 10 MB por archivo.
+
+Las fotos de ingreso y egreso son opcionales por defecto. Un administrador o propietario puede hacerlas obligatorias desde la configuración del sistema.
+
+La migración elimina de `registros_servicio` las columnas legacy `foto_antes_url`, `foto_antes_subida_en`, `foto_despues_url` y `foto_despues_subida_en`. La tabla hija es la única fuente de fotos.
+
+Las carpetas son prefijos lógicos y aparecen cuando se sube el primer objeto. La aplicación debe usar el backend para subir y firmar URLs.
