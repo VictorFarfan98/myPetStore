@@ -19,6 +19,6 @@ export default async function HojasPage({ searchParams }: { searchParams: Promis
   const branchId = Number.parseInt(params.sucursal_id ?? "", 10);
   const selectedBranchId = Number.isInteger(branchId) && branchId > 0 ? branchId : null;
   const pageSize = 20;
-  const data = await getHojasData(history ? { recordsLimit: pageSize, recordsOffset: (page - 1) * pageSize, recordsBranchId: selectedBranchId } : { recordsDate: selectedDate });
+  const data = await getHojasData(history ? { recordsLimit: pageSize, recordsOffset: (page - 1) * pageSize, recordsBranchId: selectedBranchId } : { recordsDate: selectedDate, recordsBranchId: selectedBranchId });
   return <PageContainer><PageHeader eyebrow="Operacion diaria" title="Hojas de servicio" description="Gestiona las hojas programadas por fecha y consulta el historial de servicios." /><div className="mt-6"><LazyHojasBrowser data={data} initialView={history ? "history" : "today"} initialDate={selectedDate} initialBranchId={selectedBranchId} historyPage={page} historyPageSize={pageSize} /></div></PageContainer>;
 }

@@ -20,6 +20,8 @@ Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
+Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
+
 ## Roles operativos
 
 La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.

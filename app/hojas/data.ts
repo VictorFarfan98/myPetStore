@@ -6,7 +6,6 @@ import {
   buildGroomingRecords,
   buildReferenceMaps,
   buildUsers,
-  dateInGuatemala,
   mapBranch,
   mapCustomer,
   mapPaymentMethods,
@@ -18,7 +17,7 @@ import {
 } from "@/lib/app-data-mappers";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
 import { unwrapRpcResult } from "@/lib/rpc/core";
-import { citasListar } from "@/lib/rpc/citas";
+import { citasObtenerAgenda } from "@/lib/rpc/citas";
 import { clientesListar } from "@/lib/rpc/clientes";
 import { configuracionSistemaObtener } from "@/lib/rpc/configuracion_sistema";
 import { mascotasListar } from "@/lib/rpc/mascotas";
@@ -26,14 +25,64 @@ import { metodosPagoListar } from "@/lib/rpc/metodos_pago";
 import { peluquerosListar } from "@/lib/rpc/peluqueros";
 import { preciosServiciosListar } from "@/lib/rpc/precios_servicios";
 import { recordatoriosCitasListar } from "@/lib/rpc/recordatorios_citas";
-import { registrosServicioListar } from "@/lib/rpc/registros_servicio";
+import { registrosServicioListar, registrosServicioListarPorRango } from "@/lib/rpc/registros_servicio";
 import { serviciosListar } from "@/lib/rpc/servicios";
 import { sucursalesListar } from "@/lib/rpc/sucursales";
 import { tamanosListar } from "@/lib/rpc/tamanos";
 import { usuariosListar, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
 import type { AppData, SystemRole } from "@/lib/domain/types";
-import type { PagoRow } from "@/lib/infrastructure/rpc/types";
+import type { CitaAgendaRow, CitaRow, PagoRow, RegistroServicioRow } from "@/lib/infrastructure/rpc/types";
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+function guatemalaMidnight(date: Date) {
+  return `${date.toISOString().slice(0, 10)}T00:00:00-06:00`;
+}
+
+function hojasDateRange(date: string) {
+  const selected = new Date(`${date}T12:00:00Z`);
+  return { from: guatemalaMidnight(selected), until: guatemalaMidnight(addDays(selected, 1)) };
+}
+
+async function loadDateAppointments(date: string, branchId: number | null) {
+  const range = hojasDateRange(date);
+  const rows = unwrapRpcResult(await citasObtenerAgenda({
+    p_sucursal_id: branchId,
+    p_fecha_desde: range.from,
+    p_fecha_hasta: range.until
+  }));
+
+  return rows.map((row: CitaAgendaRow): CitaRow => ({
+    id: row.id,
+    mascota_id: row.mascota.id,
+    sucursal_id: row.sucursal.id,
+    servicio_id: row.servicio.id,
+    peluquero_id: row.peluquero?.id ?? null,
+    creada_por_usuario_id: "",
+    inicio_programado: row.inicio_programado,
+    fin_programado: row.fin_programado,
+    estado: row.estado,
+    origen: row.origen,
+    activo: row.activo
+  }));
+}
+
+async function loadHistoryAppointments(records: RegistroServicioRow[]) {
+  if (!records.length) return [];
+  const supabase = await createUserSupabaseClient();
+  const result = await supabase
+    .from("citas")
+    .select("id, mascota_id, sucursal_id, servicio_id, peluquero_id, creada_por_usuario_id, inicio_programado, fin_programado, estado, origen, activo")
+    .in("id", records.map((record) => record.cita_id))
+    .eq("activo", true);
+  if (result.error) throw new Error(`No se pudieron cargar las citas del historial: ${result.error.message}`);
+  return (result.data ?? []) as CitaRow[];
+}
 
 export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string; includeReminderLogs?: boolean } = {}): Promise<AppData> {
   try {
@@ -48,8 +97,13 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
       serviciosListar(null, 0),
       preciosServiciosListar(null, 0),
       metodosPagoListar(null, 0),
-      citasListar(null, 0),
-      registrosServicioListar(options.recordsLimit ?? null, options.recordsOffset ?? 0, options.recordsBranchId ?? null),
+      options.recordsDate ? loadDateAppointments(options.recordsDate, options.recordsBranchId ?? null) : Promise.resolve(null),
+      options.recordsDate
+        ? (() => {
+            const range = hojasDateRange(options.recordsDate);
+            return registrosServicioListarPorRango(range.from, range.until, options.recordsBranchId ?? null);
+          })()
+        : registrosServicioListar(options.recordsLimit ?? null, options.recordsOffset ?? 0, options.recordsBranchId ?? null),
       usuariosObtenerPerfilActual(),
       configuracionSistemaObtener()
     ]);
@@ -63,8 +117,8 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     const servicesRows = unwrapRpcResult(servicesResult).datos;
     const pricesRows = unwrapRpcResult(pricesResult).datos;
     const paymentMethodRows = unwrapRpcResult(paymentMethodsResult).datos;
-    const appointmentsRows = unwrapRpcResult(appointmentsResult).datos;
     const recordsRows = unwrapRpcResult(recordsResult).datos;
+    const appointmentsRows = appointmentsResult ?? await loadHistoryAppointments(recordsRows);
     const profile = unwrapRpcResult(profileResult);
     const config = unwrapRpcResult(configResult);
     const reminderLogs = options.includeReminderLogs ? unwrapRpcResult(await recordatoriosCitasListar(null, 0)).datos : [];
@@ -86,11 +140,8 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
       createdByMap: employeeIdMap,
       groomerMap
     });
-    const recordAppointments = options.recordsDate
-      ? new Set(appointmentsRows.filter((appointment) => dateInGuatemala(appointment.inicio_programado) === options.recordsDate).map((appointment) => appointment.id))
-      : undefined;
     const groomingRecords = await buildGroomingRecords({
-      registros: recordAppointments ? recordsRows.filter((record) => recordAppointments.has(record.cita_id)) : recordsRows,
+      registros: recordsRows,
       preciosServicios: pricesRows,
       serviceById: allServices,
       citaById: new Map(appointmentsRows.map((appointment) => [appointment.id, appointment])),

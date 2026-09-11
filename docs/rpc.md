@@ -1827,7 +1827,7 @@ public.registros_servicio
 
 Cantidad de RPC
 
-9
+10
 
 Operaciones estándar
 
@@ -1878,6 +1878,16 @@ Retorno: JSONB
 Acceso: Usuario con acceso a la sucursal; service_role.
 
 Comportamiento: Lista únicamente registros activos con paginación opcional. Si `p_sucursal_id` no es NULL, filtra por esa sucursal; el acceso del usuario a la sucursal continúa validándose mediante RLS.
+
+Listar por rango — registros_servicio_listar_por_rango
+
+Firma: registros_servicio_listar_por_rango(p_fecha_desde TIMESTAMPTZ, p_fecha_hasta TIMESTAMPTZ, p_sucursal_id BIGINT DEFAULT NULL)
+
+Retorno: JSONB
+
+Acceso: Usuario con acceso a la sucursal; service_role.
+
+Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal.
 
 Listar todos — registros_servicio_listar_todos
 
