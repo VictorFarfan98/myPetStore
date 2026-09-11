@@ -12,8 +12,7 @@ import {
   mapPayments,
   mapPet,
   mapServiceDurations,
-  mapServices,
-  toIso
+  mapServices
 } from "@/lib/app-data-mappers";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
 import { unwrapRpcResult } from "@/lib/rpc/core";
@@ -24,7 +23,6 @@ import { mascotasListar } from "@/lib/rpc/mascotas";
 import { metodosPagoListar } from "@/lib/rpc/metodos_pago";
 import { peluquerosListar } from "@/lib/rpc/peluqueros";
 import { preciosServiciosListar } from "@/lib/rpc/precios_servicios";
-import { recordatoriosCitasListar } from "@/lib/rpc/recordatorios_citas";
 import { registrosServicioListar, registrosServicioListarPorRango } from "@/lib/rpc/registros_servicio";
 import { serviciosListar } from "@/lib/rpc/servicios";
 import { sucursalesListar } from "@/lib/rpc/sucursales";
@@ -84,7 +82,7 @@ async function loadHistoryAppointments(records: RegistroServicioRow[]) {
   return (result.data ?? []) as CitaRow[];
 }
 
-export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string; includeReminderLogs?: boolean } = {}): Promise<AppData> {
+export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string } = {}): Promise<AppData> {
   try {
     const [branchesResult, usersResult, groomersResult, assignmentsResult, customersResult, petsResult, sizesResult, servicesResult, pricesResult, paymentMethodsResult, appointmentsResult, recordsResult, profileResult, configResult] = await Promise.all([
       sucursalesListar(null, 0),
@@ -121,7 +119,6 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     const appointmentsRows = appointmentsResult ?? await loadHistoryAppointments(recordsRows);
     const profile = unwrapRpcResult(profileResult);
     const config = unwrapRpcResult(configResult);
-    const reminderLogs = options.includeReminderLogs ? unwrapRpcResult(await recordatoriosCitasListar(null, 0)).datos : [];
     const branches = branchesRows.filter((branch) => branch.activo).map(mapBranch);
     const users = usersRows.filter((user) => user.activo);
     const groomers = groomersRows.filter((groomer) => groomer.activo);
@@ -183,14 +180,7 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
       appointments,
       groomingRecords,
       groomingRecordsTotal: recordsResult.data?.total,
-      reminderLogs: reminderLogs.map((log) => ({
-        id: log.id,
-        appointmentId: log.cita_id,
-        channel: "whatsapp" as const,
-        messageTemplate: log.mensaje,
-        manualStatus: "sent" as const,
-        timestamp: toIso(log.enviado_en) ?? new Date().toISOString()
-      }))
+      reminderLogs: []
     };
   } catch {
     console.error("No se pudieron cargar las hojas de servicio.");
