@@ -68,10 +68,10 @@ Reduce repeated Tailwind markup by introducing shadcn/ui components gradually, f
 
 ### Phase 3 — Pets
 
-- [ ] Migrate pet forms to the same shared form primitives used by clients.
-- [ ] Use native `select`, `date`, and `number` inputs unless a shadcn component solves a real usability problem.
-- [ ] Migrate directory cards, status badges, buttons, and dialogs only where they reduce repetition.
-- [ ] Preserve photo handling, history loading, pagination, and edit/delete behavior.
+- [x] Migrate pet forms to the same shared form primitives used by clients.
+- [x] Use native `select`, `date`, and `number` inputs unless a shadcn component solves a real usability problem.
+- [x] Migrate directory cards, status badges, buttons, and dialogs only where they reduce repetition.
+- [x] Preserve photo handling, history loading, pagination, and edit/delete behavior.
 
 ### Phase 4 — Remaining features
 
