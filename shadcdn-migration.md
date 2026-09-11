@@ -61,10 +61,10 @@ Reduce repeated Tailwind markup by introducing shadcn/ui components gradually, f
 
 ### Phase 2 — Clients
 
-- [ ] Migrate client forms to `Label`, `Input`, `Textarea`, `Button`, and `Card` as needed.
-- [ ] Preserve native browser validation and existing Spanish validation messages.
-- [ ] Preserve Server Actions, pending states, error states, and success states.
-- [ ] Keep customer search behavior unchanged; do not replace `SearchableSelect` unless required.
+- [x] Migrate client forms to `Label`, `Input`, `Textarea`, `Button`, and `Card` as needed.
+- [x] Preserve native browser validation and existing Spanish validation messages.
+- [x] Preserve Server Actions, pending states, error states, and success states.
+- [x] Keep customer search behavior unchanged; do not replace `SearchableSelect` unless required.
 
 ### Phase 3 — Pets
 
