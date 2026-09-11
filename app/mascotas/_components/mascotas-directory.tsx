@@ -62,7 +62,7 @@ export function MascotasDirectory({ data, page, initialQuery, onEdit, onMessage 
             <h2 className="text-xl font-semibold text-ink">Directorio de mascotas</h2>
             <p className="mt-1 text-sm text-slate-500">{pets.length} mascota{pets.length === 1 ? "" : "s"} encontrada{pets.length === 1 ? "" : "s"}.</p>
           </div>
-          <Label className="flex w-full max-w-md items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm lg:w-[28rem]">
+          <Label className="flex w-full max-w-md items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 lg:w-[28rem]">
             <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
             <Input aria-label="Buscar en esta página" className="h-auto min-w-0 border-0 bg-transparent px-0 py-0 text-sm shadow-none focus-visible:ring-0" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en esta página" />
           </Label>
