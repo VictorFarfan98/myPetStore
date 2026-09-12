@@ -10,6 +10,7 @@
     "test": "vitest run --exclude test/integration/**/*.test.ts",
     "test:watch": "vitest",
     "db:reset:local": "bash supabase/reset-local.sh",
+    "db:bootstrap:local": "bash supabase/bootstrap-local.sh",
     "test:integration": "pnpm db:reset:local && vitest run test/integration --no-file-parallelism --no-isolate"
   },
   "dependencies": {
