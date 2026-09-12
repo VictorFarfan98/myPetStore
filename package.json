@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:reset:local": "bash supabase/reset-local.sh",
+    "test:integration": "pnpm db:reset:local && vitest run test/integration"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
