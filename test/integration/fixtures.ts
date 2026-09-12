@@ -96,7 +96,7 @@ async function createProfileFixtures(service: SupabaseClient) {
   await requireData("insert usuarios", inserted.data, inserted.error);
 }
 
-export async function createIntegrationFixtures() {
+async function buildIntegrationFixtures() {
   const service = createLocalServiceClient();
   await createAuthFixtures(service);
   await createProfileFixtures(service);
@@ -404,4 +404,10 @@ COMMIT;
     coupons,
     storagePaths
   };
+}
+
+let integrationFixtures: ReturnType<typeof buildIntegrationFixtures> | undefined;
+
+export function createIntegrationFixtures() {
+  return (integrationFixtures ??= buildIntegrationFixtures());
 }

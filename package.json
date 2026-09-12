@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:reset:local": "bash supabase/reset-local.sh",
-    "test:integration": "pnpm db:reset:local && vitest run test/integration"
+    "test:integration": "pnpm db:reset:local && vitest run test/integration --no-file-parallelism --no-isolate"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
