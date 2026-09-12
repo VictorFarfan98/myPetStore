@@ -56,6 +56,85 @@ describe("autenticación y permisos RPC con RLS local", () => {
     await expectDenied(client, "registros_servicio_listar", { p_limite: null, p_offset: 0, p_sucursal_id: null }, "PA001", "USUARIO_INACTIVO");
   });
 
+  it("cubre lecturas de catálogo y administración por rol", async () => {
+    const current = fixture.current!;
+    const administrator = await signIn("administrator");
+    const owner = await signIn("owner");
+    const manager = await signIn("manager");
+    const groomer = await signIn("groomer");
+    const driver = await signIn("driver");
+
+    for (const session of [administrator, owner, manager, groomer, driver]) {
+      const services = await session.client.rpc("servicios_listar", { p_limite: null, p_offset: 0 });
+      expect(services.error).toBeNull();
+      expect(ids(services.data)).toContain(current.services.primary.id);
+      expect(ids(services.data)).not.toContain(current.services.inactive.id);
+    }
+
+    for (const [session, name] of [[administrator, "Integration Admin Service"], [owner, "Integration Owner Service"]] as const) {
+      const createdService = await session.client.rpc("servicios_insertar", {
+        p_nombre: name,
+        p_intervalo_recordatorio_dias: 7,
+        p_duracion_minutos: 30,
+        p_es_adicional: false,
+        p_precio: null,
+        p_activo: true
+      });
+      expect(createdService.error).toBeNull();
+      expect(createdService.data).not.toBeNull();
+    }
+
+    for (const session of [manager, groomer, driver]) {
+      await expectDenied(
+        session.client,
+        "servicios_insertar",
+        {
+          p_nombre: "Integration Unauthorized Service",
+          p_intervalo_recordatorio_dias: 7,
+          p_duracion_minutos: 30,
+          p_es_adicional: false,
+          p_precio: null,
+          p_activo: true
+        },
+        "PA001",
+        "USUARIO_NO_AUTORIZADO"
+      );
+    }
+
+    for (const session of [administrator, owner]) {
+      const users = await session.client.rpc("usuarios_listar_todos", { p_limite: null, p_offset: 0 });
+      expect(users.error).toBeNull();
+      const branches = await session.client.rpc("sucursales_listar_todos", { p_limite: null, p_offset: 0 });
+      expect(branches.error).toBeNull();
+      const reports = await session.client.rpc("reportes_sucursales_obtener");
+      expect(reports.error).toBeNull();
+    }
+
+    await expectDenied(manager.client, "usuarios_listar_todos", { p_limite: null, p_offset: 0 }, "PA001", "USUARIO_NO_AUTORIZADO");
+    await expectDenied(manager.client, "sucursales_listar_todos", { p_limite: null, p_offset: 0 }, "PA001", "USUARIO_NO_AUTORIZADO");
+  });
+
+  it("oculta entidades inactivas en listados operativos", async () => {
+    const current = fixture.current!;
+    const { client } = await signIn("manager");
+
+    const customers = await client.rpc("clientes_listar", { p_limite: null, p_offset: 0 });
+    expect(customers.error).toBeNull();
+    expect(ids(customers.data)).not.toContain(current.inactiveCustomer.id);
+
+    const pets = await client.rpc("mascotas_listar", { p_limite: null, p_offset: 0 });
+    expect(pets.error).toBeNull();
+    expect(ids(pets.data)).not.toContain(current.inactivePet.id);
+
+    const services = await client.rpc("servicios_listar", { p_limite: null, p_offset: 0 });
+    expect(services.error).toBeNull();
+    expect(ids(services.data)).not.toContain(current.services.inactive.id);
+
+    const appointments = await client.rpc("citas_obtener_agenda", { p_sucursal_id: current.branches.a.id, ...range });
+    expect(appointments.error).toBeNull();
+    expect(ids(appointments.data)).not.toContain(current.appointments.inactive.id);
+  });
+
   it("aplica permisos por rol y sucursal", async () => {
     const current = fixture.current!;
     const administrator = await signIn("administrator");
@@ -70,6 +149,14 @@ describe("autenticación y permisos RPC con RLS local", () => {
       expect(ids(agenda.data)).toEqual(expect.arrayContaining([
         current.appointments.primary.id,
         current.appointments.otherBranch.id
+      ]));
+
+      const records = await session.client.rpc("registros_servicio_listar", { p_limite: null, p_offset: 0, p_sucursal_id: null });
+      expect(records.error).toBeNull();
+      expect(ids(records.data)).toEqual(expect.arrayContaining([
+        current.records.inProgress.id,
+        current.records.crossBranch.id,
+        current.records.otherBranch.id
       ]));
     }
 
@@ -102,6 +189,23 @@ describe("autenticación y permisos RPC con RLS local", () => {
     expect(ids(managerPayments.data)).not.toContain(current.payments.crossBranch.id);
     expect(ids(managerPayments.data)).not.toContain(current.payments.otherBranch.id);
 
+    const administratorPayments = await administrator.client.rpc("pagos_listar", { p_limite: null, p_offset: 0 });
+    expect(administratorPayments.error).toBeNull();
+    expect(ids(administratorPayments.data)).toContain(current.payments.completed.id);
+
+    const groomerPayments = await groomer.client.rpc("pagos_listar", { p_limite: null, p_offset: 0 });
+    expect(groomerPayments.error).toBeNull();
+    expect(ids(groomerPayments.data)).toContain(current.payments.crossBranch.id);
+    expect(ids(groomerPayments.data)).not.toContain(current.payments.otherBranch.id);
+
+    const driverPayments = await driver.client.rpc("pagos_listar", { p_limite: null, p_offset: 0 });
+    expect(driverPayments.error).toBeNull();
+    expect(ids(driverPayments.data)).toEqual(expect.arrayContaining([
+      current.payments.crossBranch.id,
+      current.payments.otherBranch.id
+    ]));
+    expect(ids(driverPayments.data)).not.toContain(current.payments.completed.id);
+
     const managerReports = await manager.client.rpc("reportes_sucursales_obtener");
     expect(managerReports.error).toBeNull();
     expect(ids(managerReports.data)).toContain(current.branches.a.id);
@@ -113,6 +217,18 @@ describe("autenticación y permisos RPC con RLS local", () => {
       p_motivo: null
     });
     expect(paymentReplacement.error).toBeNull();
+
+    await expectDenied(
+      manager.client,
+      "pagos_reemplazar_lista",
+      {
+        p_registro_servicio_id: current.records.crossBranch.id,
+        p_pagos: [{ metodo_pago_id: current.payments.crossBranch.metodo_pago_id, monto: 10 }],
+        p_motivo: null
+      },
+      "PN001",
+      "REGISTRO_NO_ENCONTRADO"
+    );
 
     for (const session of [groomer, driver]) {
       await expectDenied(

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { signInLocalUser } from "./clients";
+import { createLocalServiceClient, signInLocalUser } from "./clients";
 import { createIntegrationFixtures, FIXTURE_PASSWORD } from "./fixtures";
 
 const fixture = { current: undefined as Awaited<ReturnType<typeof createIntegrationFixtures>> | undefined };
@@ -67,20 +67,84 @@ describe("RPC de registros de servicio contra PostgreSQL local", () => {
   it("valida el total de pagos al completar y revierte el intento", async () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
-    const beforeRecord = await client.from("registros_servicio").select("estado, monto_final, monto_pagado").eq("id", current.records.inProgress.id).single();
-    const beforePayments = await client.from("pagos").select("id").eq("registro_servicio_id", current.records.inProgress.id).eq("activo", true);
+    const beforeRecord = await client.from("registros_servicio").select("*").eq("id", current.records.inProgress.id).single();
+    const beforeAppointment = await client.from("citas").select("*").eq("id", current.appointments.primary.id).single();
+    const beforePayments = await client.from("pagos").select("*").eq("registro_servicio_id", current.records.inProgress.id);
+    const beforeAudits = await client.from("auditorias").select("*").eq("entidad_id", String(current.records.inProgress.id));
+    expect(beforeRecord.error).toBeNull();
+    expect(beforeAppointment.error).toBeNull();
+    expect(beforePayments.error).toBeNull();
+    expect(beforeAudits.error).toBeNull();
 
     const result = await client.rpc("registros_servicio_completar", completeArgs(current, current.records.inProgress.id));
     expect(result.data).toBeNull();
     expect(result.error?.code).toBe("PV001");
     expect(result.error?.message).toBe("TOTAL_PAGOS_INVALIDO");
 
-    const record = await client.from("registros_servicio").select("estado, monto_final, monto_pagado").eq("id", current.records.inProgress.id).single();
+    const record = await client.from("registros_servicio").select("*").eq("id", current.records.inProgress.id).single();
     expect(record.error).toBeNull();
     expect(record.data).toEqual(beforeRecord.data);
 
-    const payments = await client.from("pagos").select("id").eq("registro_servicio_id", current.records.inProgress.id).eq("activo", true);
+    const appointment = await client.from("citas").select("*").eq("id", current.appointments.primary.id).single();
+    const payments = await client.from("pagos").select("*").eq("registro_servicio_id", current.records.inProgress.id);
+    const audits = await client.from("auditorias").select("*").eq("entidad_id", String(current.records.inProgress.id));
+    expect(appointment.error).toBeNull();
     expect(payments.error).toBeNull();
+    expect(audits.error).toBeNull();
+    expect(appointment.data).toEqual(beforeAppointment.data);
     expect(payments.data).toEqual(beforePayments.data);
+    expect(audits.data).toEqual(beforeAudits.data);
+  });
+
+  it("rechaza una firma de entrega inválida sin cambiar la hoja", async () => {
+    const current = fixture.current!;
+    const { client } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
+    const before = await client.from("registros_servicio").select("*").eq("id", current.records.inProgress.id).single();
+
+    const result = await client.rpc("registros_servicio_completar", {
+      ...completeArgs(current, current.records.inProgress.id),
+      p_firma_entrega_url: "",
+      p_pagos: [{ metodo_pago_id: 1, monto: "75.00" }]
+    });
+    expect(result.data).toBeNull();
+    expect(result.error?.code).toBe("PV001");
+
+    const after = await client.from("registros_servicio").select("*").eq("id", current.records.inProgress.id).single();
+    expect(after.error).toBeNull();
+    expect(after.data).toEqual(before.data);
+  });
+
+  it("exige fotos cuando la configuración las marca como obligatorias", async () => {
+    const current = fixture.current!;
+    const { client } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
+    const service = createLocalServiceClient();
+    const enabled = await service.from("configuracion_sistema").update({ foto_antes_requerida: true, foto_despues_requerida: true }).eq("id", 1);
+    expect(enabled.error).toBeNull();
+
+    try {
+      const result = await client.rpc("registros_servicio_completar", {
+        ...completeArgs(current, current.records.inProgress.id),
+        p_pagos: [{ metodo_pago_id: 1, monto: "75.00" }]
+      });
+      expect(result.data).toBeNull();
+      expect(result.error?.code).toBe("PV001");
+      expect(result.error?.message).toBe("FOTO_INGRESO_REQUERIDA");
+    } finally {
+      const disabled = await service.from("configuracion_sistema").update({ foto_antes_requerida: false, foto_despues_requerida: false }).eq("id", 1);
+      expect(disabled.error).toBeNull();
+    }
+  });
+
+  it("impide editar un registro completado a un encargado", async () => {
+    const current = fixture.current!;
+    const { client } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
+    const result = await client.rpc("registros_servicio_fotos_agregar", {
+      p_registro_servicio_id: current.records.completed.id,
+      p_fotos_ingreso: [current.storagePaths[0]],
+      p_fotos_egreso: []
+    });
+    expect(result.data).toBeNull();
+    expect(result.error?.code).toBe("PA001");
+    expect(result.error?.message).toBe("SOLO_ADMIN_PUEDE_EDITAR_COMPLETADO");
   });
 });

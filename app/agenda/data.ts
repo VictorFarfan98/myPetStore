@@ -128,8 +128,8 @@ export async function getAgendaData(query: { date: string; view: "day" | "week" 
       serviceDurations,
       appointments: buildAgendaAppointments(agendaRows)
     };
-  } catch {
-    console.error("No se pudo cargar la agenda.");
-    return emptyAppData;
+  } catch (error) {
+    console.error("No se pudo cargar la agenda.", error);
+    throw new Error("No se pudo cargar la agenda.");
   }
 }

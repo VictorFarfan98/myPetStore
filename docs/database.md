@@ -32,6 +32,8 @@ La migración `supabase/migrations/20260912000000_fix_worker_rpc_security.sql` m
 
 La migración `supabase/migrations/20260912000100_fix_service_record_rpc_security.sql` permite que las RPC transaccionales de Hojas ejecuten sus escrituras protegidas conservando las validaciones explícitas de usuario, sucursal, rol, pagos y cupones.
 
+La migración `supabase/migrations/20260912000200_allow_cancelled_appointments_with_service_records.sql` permite cancelar o marcar como no asistida una cita sin eliminar ni modificar su registro de servicio asociado.
+
 Los reportes están disponibles para `administrador`, `propietario` y `encargado`. El reemplazo manual de pagos está disponible para esos roles en registros accesibles; en registros completados solo `administrador` y `propietario` pueden modificar la lista. `groomer` y `driver` no pueden registrar pagos manuales, pero sí pueden ejecutar el pago automático de Q0 cuando cumple sus condiciones.
 
 Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
@@ -156,17 +158,17 @@ Por eso, las escrituras funcionales de la aplicación deben preferir RPC. El DEL
 
 ## Storage
 
-El bucket petstore es privado. Actualmente no impone límite de tamaño ni tipos MIME. Los prefijos sugeridos son:
+El bucket petstore es privado y limita las fotos a JPG, PNG o WebP de máximo 10 MB. Solo permite rutas de servicio asociadas a citas accesibles para el usuario. Los prefijos sugeridos son:
 
 pets/
 signatures/
 services/
 
-`supabase_storage.sql` permite a cualquier usuario con el rol JWT `authenticated` subir y leer objetos cuyo primer prefijo sea `services/`. La política no comprueba que el usuario esté activo, ni valida sucursal, cita, registro de servicio, momento, nombre de archivo o pertenencia del objeto. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
+`supabase_storage.sql` permite subir y leer fotos bajo `services/` solo cuando el usuario tiene acceso a la sucursal de la cita. La política también valida el momento, el formato de la ruta y el tipo/tamaño configurado en el bucket. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
 
 Las fotos de servicio se guardan bajo `services/{cita_id}/{ingreso|egreso}/`. PostgreSQL conserva cada ruta en `registros_servicio_fotos`; el índice `(registro_servicio_id, momento, id)` optimiza las consultas por hoja y por momento. La aplicación no limita la cantidad de fotos, pero valida un máximo de 10 MB por archivo.
 
-Las fotos de ingreso y egreso son opcionales por defecto. Un administrador o propietario puede hacerlas obligatorias desde la configuración del sistema.
+Las fotos de ingreso y egreso son opcionales por defecto. Un administrador o propietario puede hacerlas obligatorias desde la configuración del sistema. La cantidad de fotos no está limitada.
 
 La migración elimina de `registros_servicio` las columnas legacy `foto_antes_url`, `foto_antes_subida_en`, `foto_despues_url` y `foto_despues_subida_en`. La tabla hija es la única fuente de fotos.
 

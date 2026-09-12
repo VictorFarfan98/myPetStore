@@ -56,8 +56,8 @@ export async function getDashboardData(): Promise<AppData> {
         groomerMap
       })
     };
-  } catch {
-    console.error("No se pudo cargar el panel.");
-    return emptyAppData;
+  } catch (error) {
+    console.error("No se pudo cargar el panel.", error);
+    throw new Error("No se pudo cargar el panel.");
   }
 }

@@ -183,8 +183,8 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
       groomingRecordsTotal: recordsResult.data?.total,
       reminderLogs: []
     };
-  } catch {
-    console.error("No se pudieron cargar las hojas de servicio.");
-    return emptyAppData;
+  } catch (error) {
+    console.error("No se pudieron cargar las hojas de servicio.", error);
+    throw new Error("No se pudieron cargar las hojas de servicio.");
   }
 }

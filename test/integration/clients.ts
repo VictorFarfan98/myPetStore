@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+
+if (existsSync(".env.test.local")) process.loadEnvFile(".env.test.local");
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const LOCAL_API_PORT = "54321";

@@ -197,14 +197,55 @@ async function buildIntegrationFixtures() {
     tamano_id: size.id,
     activo: true
   });
+  const otherCustomer = await insertOne(service, "clientes", {
+    nombre: "Integration Other Customer",
+    telefono: "+50255500402",
+    email: "integration-other-customer@local.test",
+    whatsapp_opt_in: false,
+    sms_opt_in: false,
+    notas: "",
+    activo: true
+  });
+  const otherPet = await insertOne(service, "mascotas", {
+    cliente_id: otherCustomer.id,
+    nombre: "Integration Other Pet",
+    especie: "perro",
+    raza: "Criollo",
+    tamano_id: size.id,
+    activo: true
+  });
+  const inactiveCustomer = await insertOne(service, "clientes", {
+    nombre: "Integration Inactive Customer",
+    telefono: "+50255500403",
+    email: "integration-inactive-customer@local.test",
+    whatsapp_opt_in: false,
+    sms_opt_in: false,
+    notas: "",
+    activo: false
+  });
+  const inactivePet = await insertOne(service, "mascotas", {
+    cliente_id: inactiveCustomer.id,
+    nombre: "Integration Inactive Pet",
+    especie: "perro",
+    raza: "Criollo",
+    tamano_id: size.id,
+    activo: false
+  });
+  const inactiveService = await insertOne(service, "servicios", {
+    nombre: "Integration Inactive Service",
+    duracion_minutos: 45,
+    es_adicional: false,
+    precio: null,
+    activo: false
+  });
   const paymentMethodResult = await service.from("metodos_pago").select().eq("id", 1).single();
   const paymentMethod = await requireData("select cash payment method", paymentMethodResult.data, paymentMethodResult.error);
 
-  const createAppointment = (start: string, branchId = branchA.id, groomerId = groomer.id) => insertOne(service, "citas", {
-    mascota_id: pet.id,
+  const createAppointment = (start: string, branchId = branchA.id, groomerId = groomer.id, petId = pet.id, serviceId = primaryService.id) => insertOne(service, "citas", {
+    mascota_id: petId,
     sucursal_id: branchId,
     peluquero_id: groomerId,
-    servicio_id: primaryService.id,
+    servicio_id: serviceId,
     creada_por_usuario_id: FIXTURE_USERS.administrator.id,
     inicio_programado: start,
     fin_programado: new Date(new Date(start).getTime() + 60 * 60 * 1000).toISOString(),
@@ -217,6 +258,7 @@ async function buildIntegrationFixtures() {
   const completedAppointment = await createAppointment("2030-01-11T15:00:00-06:00");
   const crossBranchAppointment = await createAppointment("2030-01-12T15:00:00-06:00", branchB.id);
   const otherBranchAppointment = await createAppointment("2030-01-12T17:00:00-06:00", branchB.id, unassignedGroomer.id);
+  const inactiveAppointment = await createAppointment("2030-01-13T15:00:00-06:00", branchA.id, groomer.id, inactivePet.id, primaryService.id);
 
   execFileSync("docker", ["exec", "-i", "supabase_db_myPetStore", "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], {
     input: `
@@ -374,24 +416,44 @@ COMMIT;
       uso_unico: true,
       origen: "manual",
       creado_por_usuario_id: FIXTURE_USERS.administrator.id
+    }),
+    wrongCustomer: await insertOne(service, "cupones", {
+      id: "00000000-0000-4000-8000-000000000205",
+      nombre: "Integration Wrong Customer Coupon",
+      cliente_id: otherCustomer.id,
+      servicio_id: primaryService.id,
+      tipo_descuento: "porcentaje",
+      valor: 10,
+      fecha_expiracion: "2099-12-31",
+      activo: true,
+      uso_unico: true,
+      origen: "manual",
+      creado_por_usuario_id: FIXTURE_USERS.administrator.id
     })
   };
+
+  await updateOne(service, "citas", String(inactiveAppointment.id), { activo: false });
 
   return {
     users: FIXTURE_USERS,
     branches: { a: branchA, b: branchB },
     customer,
+    otherCustomer,
+    inactiveCustomer,
     pet,
+    otherPet,
+    inactivePet,
     size,
     groomer,
     unassignedGroomer,
-    services: { primary: primaryService, other: otherService },
+    services: { primary: primaryService, other: otherService, inactive: inactiveService },
     appointments: {
       primary: appointment,
       overlapping: overlappingAppointment,
       completed: completedAppointment,
       crossBranch: crossBranchAppointment,
-      otherBranch: otherBranchAppointment
+      otherBranch: otherBranchAppointment,
+      inactive: inactiveAppointment
     },
     records: {
       inProgress: inProgressRecord,

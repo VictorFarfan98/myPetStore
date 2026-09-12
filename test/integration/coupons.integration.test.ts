@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { signInLocalUser } from "./clients";
+import { createLocalServiceClient, signInLocalUser } from "./clients";
 import { createIntegrationFixtures, FIXTURE_PASSWORD } from "./fixtures";
 
 const fixture = { current: undefined as Awaited<ReturnType<typeof createIntegrationFixtures>> | undefined };
@@ -71,6 +71,7 @@ describe("RPC de cupones contra PostgreSQL local", () => {
     for (const [couponId, message] of [
       [current.coupons.expired.id, "CUPON_VENCIDO"],
       [current.coupons.wrongService.id, "CUPON_SERVICIO_INVALIDO"],
+      [current.coupons.wrongCustomer.id, "CUPON_CLIENTE_INVALIDO"],
       [current.coupons.redeemed.id, "CUPON_INACTIVO"]
     ] as const) {
       const result = await client.rpc("registros_servicio_completar", completeArgs(current, recordId, couponId));
@@ -94,17 +95,47 @@ describe("RPC de cupones contra PostgreSQL local", () => {
   it("rechaza la redención repetida del mismo cupón y revierte el segundo servicio", async () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.administrator.email, FIXTURE_PASSWORD);
-    const recordId = await createInProgressRecord(current, client, "2030-02-20T15:00:00-06:00");
-    const beforeRecord = await client.from("registros_servicio").select("estado, cupon_id, monto_final, monto_pagado").eq("id", recordId).single();
-    expect(beforeRecord.error).toBeNull();
+    const service = createLocalServiceClient();
+    const couponId = "00000000-0000-4000-8000-000000000206";
+    const coupon = await service.from("cupones").insert({
+      id: couponId,
+      nombre: "Integration Concurrent Coupon",
+      cliente_id: current.customer.id,
+      servicio_id: current.services.primary.id,
+      tipo_descuento: "porcentaje",
+      valor: 10,
+      fecha_expiracion: "2099-12-31",
+      activo: true,
+      uso_unico: true,
+      origen: "manual",
+      creado_por_usuario_id: current.users.administrator.id
+    }).select("id").single();
+    expect(coupon.error).toBeNull();
 
-    const result = await client.rpc("registros_servicio_completar", completeArgs(current, recordId, current.coupons.valid.id));
-    expect(result.data).toBeNull();
-    expect(result.error?.code).toBe("PE001");
-    expect(result.error?.message).toBe("CUPON_INACTIVO");
+    const firstRecordId = await createInProgressRecord(current, client, "2030-02-20T15:00:00-06:00");
+    const secondRecordId = await createInProgressRecord(current, client, "2030-02-21T15:00:00-06:00");
+    const before = await client.from("registros_servicio").select("id, estado, cupon_id, monto_final, monto_pagado").in("id", [firstRecordId, secondRecordId]);
+    expect(before.error).toBeNull();
 
-    const record = await client.from("registros_servicio").select("estado, cupon_id, monto_final, monto_pagado").eq("id", recordId).single();
-    expect(record.error).toBeNull();
-    expect(record.data).toEqual(beforeRecord.data);
+    const results = await Promise.all([
+      client.rpc("registros_servicio_completar", completeArgs(current, firstRecordId, couponId)),
+      client.rpc("registros_servicio_completar", completeArgs(current, secondRecordId, couponId))
+    ]);
+    expect(results.filter((result) => !result.error)).toHaveLength(1);
+    expect(results.filter((result) => result.error?.code === "PE001")).toHaveLength(1);
+
+    const couponAfter = await service.from("cupones").select("activo, canjeado_en").eq("id", couponId).single();
+    expect(couponAfter.error).toBeNull();
+    expect(couponAfter.data?.activo).toBe(false);
+    expect(couponAfter.data?.canjeado_en).not.toBeNull();
+
+    const after = await client.from("registros_servicio").select("id, estado, cupon_id, monto_final, monto_pagado").in("id", [firstRecordId, secondRecordId]);
+    expect(after.error).toBeNull();
+    expect(after.data?.filter((record) => record.estado === "completado")).toHaveLength(1);
+    expect(after.data?.filter((record) => record.estado === "en_progreso")).toHaveLength(1);
+    const failedRecord = after.data?.find((record) => record.estado === "en_progreso");
+    const failedBefore = before.data?.find((record) => record.id === failedRecord?.id);
+    expect(failedRecord).toEqual(failedBefore);
+    expect(before.data?.map((record) => record.id).sort()).toEqual(after.data?.map((record) => record.id).sort());
   });
 });
