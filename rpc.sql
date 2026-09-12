@@ -5269,6 +5269,11 @@ BEGIN
                     'peluquero', CASE WHEN pe.id IS NULL THEN NULL ELSE TO_JSONB(pe) END,
                     'registro_servicio', CASE WHEN rs.id IS NULL THEN NULL ELSE
                         TO_JSONB(rs) || JSONB_BUILD_OBJECT(
+                            'has_photos', EXISTS (
+                                SELECT 1
+                                FROM public.registros_servicio_fotos f
+                                WHERE f.registro_servicio_id = rs.id
+                            ),
                             'pagos', COALESCE((
                                 SELECT JSONB_AGG(TO_JSONB(pa) ORDER BY pa.creado_en, pa.id)
                                 FROM public.pagos pa

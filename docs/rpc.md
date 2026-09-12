@@ -1015,7 +1015,7 @@ Retorno: JSONB
 
 Acceso: Usuario activo según visibilidad RLS; service_role.
 
-Comportamiento: Devuelve el historial operativo activo de una mascota con citas, servicios, pagos activos y cupón.
+Comportamiento: Devuelve el historial operativo activo de una mascota con citas, servicios, pagos activos, cupón y el indicador `has_photos` por registro de servicio. No devuelve rutas ni URLs de fotos.
 
 Obtener historial completo — mascotas_obtener_historial_completo
 

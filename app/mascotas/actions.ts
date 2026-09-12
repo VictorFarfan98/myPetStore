@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { clientesInsertar } from "@/lib/rpc/clientes";
 import { mascotasActualizar, mascotasEliminar, mascotasInsertar } from "@/lib/rpc/mascotas";
 import { mascotasObtenerHistorial } from "@/lib/rpc/relaciones";
-import { registrosServicioFotosListar } from "@/lib/rpc/registros_servicio";
 import { toE164 } from "@/lib/phone";
 import type { MascotaHistoryItem } from "@/lib/domain/types";
 
@@ -133,7 +132,7 @@ export async function getMascotaHistory(petId: number): Promise<{ history?: Masc
         notes: String(record?.observaciones_ingreso ?? ""),
         outcome: String(record?.estado ?? "Pendiente"),
         hasSignature: Boolean(record?.firma_entrega_url),
-        hasPhotos: record?.id ? Boolean((await registrosServicioFotosListar(Number(record.id))).data?.length) : false
+        hasPhotos: Boolean(record?.has_photos)
       };
     }))
   };
