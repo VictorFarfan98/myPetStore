@@ -12,13 +12,13 @@ import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { searchClientes } from "@/app/clientes/actions";
 import type { CuponesBrowserFormState } from "./types/CuponesBrowserFormState";
 import type { CuponesBrowserProps } from "./types/CuponesBrowserProps";
 
 const emptyForm: CuponesBrowserFormState = { id: "", nombre: "", cliente_id: "", servicio_id: "", tipo_descuento: "porcentaje", valor: "", fecha_expiracion: "", uso_unico: true, activo: true, origen: "manual" };
 
 export function CuponesBrowser({ coupons, customers, services, users, page, pageSize, total, initialCustomerId }: CuponesBrowserProps) {
-  const [filteredPage, setFilteredPage] = useState(1);
   const [form, setForm] = useState<CuponesBrowserFormState>(emptyForm);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -30,9 +30,11 @@ export function CuponesBrowser({ coupons, customers, services, users, page, page
   const customerNames = new Map(customers.map((customer) => [customer.id, customer.nombre]));
   const serviceNames = new Map(services.map((service) => [service.id, service.nombre]));
   const userNames = new Map(users.map((user) => [user.id, user.nombre]));
-  const filteredRows = initialCustomerId === null ? coupons : coupons.filter((coupon) => coupon.cliente_id === initialCustomerId || coupon.cliente_id === null);
-  const totalPages = Math.max(1, Math.ceil((initialCustomerId === null ? total : filteredRows.length) / pageSize));
-  const rows = initialCustomerId === null ? filteredRows : filteredRows.slice((filteredPage - 1) * pageSize, filteredPage * pageSize);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const customerSearch = async (query: string) => {
+    const result = await searchClientes(query);
+    return (result.customers ?? []).map((customer) => ({ value: customer.id, label: `${customer.name} · ${customer.phone}` }));
+  };
 
   function changeCustomer(customerId: number | null) {
     if (customerId === null) return;
@@ -77,9 +79,9 @@ export function CuponesBrowser({ coupons, customers, services, users, page, page
 
   return <section className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Card className="p-5">
-      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="text-xl font-semibold text-ink">Cupones creados</h2><p className="mt-1 text-sm text-slate-500">{initialCustomerId === null ? total : filteredRows.length} cupón{(initialCustomerId === null ? total : filteredRows.length) === 1 ? "" : "es"} visible{(initialCustomerId === null ? total : filteredRows.length) === 1 ? "" : "s"}.</p></div><Label className="text-sm">Filtrar por cliente<SearchableSelect options={customers.map((customer) => ({ value: customer.id, label: customer.nombre }))} value={initialCustomerId} onChange={changeCustomer} placeholder="Escribe el nombre del cliente" />{initialCustomerId !== null && <Button className="mt-1 h-auto justify-start p-0 text-left text-xs font-semibold text-slate-500" type="button" variant="link" onClick={() => navigate("/cupones?page=1")}>Mostrar todos los clientes</Button>}</Label></div>
+      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="text-xl font-semibold text-ink">Cupones creados</h2><p className="mt-1 text-sm text-slate-500">{total} cupón{total === 1 ? "" : "es"} visible{total === 1 ? "" : "s"}.</p></div><Label className="text-sm">Filtrar por cliente<SearchableSelect options={customers.map((customer) => ({ value: customer.id, label: `${customer.nombre} · ${customer.telefono}` }))} value={initialCustomerId} onChange={changeCustomer} onSearch={customerSearch} placeholder="Escribe el nombre del cliente" />{initialCustomerId !== null && <Button className="mt-1 h-auto justify-start p-0 text-left text-xs font-semibold text-slate-500" type="button" variant="link" onClick={() => navigate("/cupones?page=1")}>Mostrar todos los clientes</Button>}</Label></div>
       <div className="relative" aria-busy={loading}>
-      <DataTable rows={rows} columns={[
+      <DataTable rows={coupons} columns={[
         { key: "nombre", header: "Cupón", render: (row) => <div><p className="font-semibold text-ink">{row.nombre}</p><p className="text-xs text-slate-500">{row.origen === "automatico" ? "Automático" : row.origen === "paquete" ? "Paquete" : "Manual"} · {row.uso_unico ? "Uso único" : "Reutilizable"}</p></div> },
         { key: "cliente", header: "Cliente", render: (row) => row.cliente_id ? customerNames.get(row.cliente_id) ?? "Cliente desconocido" : "Todos" },
         { key: "servicio", header: "Servicio", render: (row) => row.servicio_id ? serviceNames.get(row.servicio_id) ?? "Servicio desconocido" : "Todos" },
@@ -91,7 +93,7 @@ export function CuponesBrowser({ coupons, customers, services, users, page, page
       ]} />
       {loading && <div className="absolute inset-0 flex items-center justify-center bg-white/70" role="status"><span className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm"><LoaderCircle className="h-5 w-5 animate-spin text-jade" aria-hidden="true" />Cargando cupones...</span></div>}
       </div>
-      {totalPages > 1 && <div className="mt-5 flex items-center justify-between"><Button disabled={loading || (initialCustomerId === null ? page : filteredPage) <= 1} onClick={() => initialCustomerId === null ? navigate(`/cupones?page=${page - 1}`) : setFilteredPage(filteredPage - 1)} size="sm" type="button" variant="outline">Anterior</Button><span className="text-sm text-slate-500">Página {initialCustomerId === null ? page : filteredPage} de {totalPages}</span><Button disabled={loading || (initialCustomerId === null ? page : filteredPage) >= totalPages} onClick={() => initialCustomerId === null ? navigate(`/cupones?page=${page + 1}`) : setFilteredPage(filteredPage + 1)} size="sm" type="button" variant="outline">Siguiente</Button></div>}
+      {totalPages > 1 && <div className="mt-5 flex items-center justify-between"><Button disabled={loading || page <= 1} onClick={() => navigate(`/cupones?page=${page - 1}${initialCustomerId === null ? "" : `&cliente_id=${initialCustomerId}`}`)} size="sm" type="button" variant="outline">Anterior</Button><span className="text-sm text-slate-500">Página {page} de {totalPages}</span><Button disabled={loading || page >= totalPages} onClick={() => navigate(`/cupones?page=${page + 1}${initialCustomerId === null ? "" : `&cliente_id=${initialCustomerId}`}`)} size="sm" type="button" variant="outline">Siguiente</Button></div>}
     </Card>
     <Card className="h-fit p-5"><form onSubmit={submit}>
       <h2 className="text-xl font-semibold text-ink">{editing ? "Editar cupón" : "Nuevo cupón"}</h2>
@@ -99,7 +101,7 @@ export function CuponesBrowser({ coupons, customers, services, users, page, page
       <div className="mt-5 space-y-4">
         <input name="id" type="hidden" value={form.id} />
         <Label className="block">Nombre<Input className="mt-1 font-normal disabled:bg-slate-100" disabled={automatic} name="nombre" onChange={(event) => setForm({ ...form, nombre: event.target.value })} required value={form.nombre} /></Label>
-        <label className="block text-sm font-medium text-ink">Cliente<select className="focus-ring mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal disabled:bg-slate-100" disabled={automatic} name="cliente_id" onChange={(event) => setForm({ ...form, cliente_id: event.target.value })} value={form.cliente_id}><option value="">Todos los clientes</option>{customers.filter((customer) => customer.activo || customer.id === Number(form.cliente_id)).map((customer) => <option key={customer.id} value={customer.id}>{customer.nombre}</option>)}</select></label>
+        <label className="block text-sm font-medium text-ink">Cliente<SearchableSelect disabled={automatic} options={customers.filter((customer) => customer.activo || customer.id === Number(form.cliente_id)).map((customer) => ({ value: customer.id, label: `${customer.nombre} · ${customer.telefono}` }))} value={form.cliente_id ? Number(form.cliente_id) : null} onChange={(value) => setForm({ ...form, cliente_id: value === null ? "" : String(value) })} onSearch={customerSearch} placeholder="Escribe el nombre del cliente" /><input name="cliente_id" type="hidden" value={form.cliente_id} />{form.cliente_id && !automatic && <Button className="mt-1 h-auto p-0 text-xs" onClick={() => setForm({ ...form, cliente_id: "" })} type="button" variant="link">Todos los clientes</Button>}</label>
         <label className="block text-sm font-medium text-ink">Servicio<select className="focus-ring mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal disabled:bg-slate-100" disabled={automatic} name="servicio_id" onChange={(event) => setForm({ ...form, servicio_id: event.target.value })} value={form.servicio_id}><option value="">Todos los servicios</option>{services.filter((service) => service.activo || service.id === Number(form.servicio_id)).map((service) => <option key={service.id} value={service.id}>{service.nombre}</option>)}</select></label>
         <label className="block text-sm font-medium text-ink">Tipo de descuento<select className="focus-ring mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal disabled:bg-slate-100" disabled={automatic} name="tipo_descuento" onChange={(event) => setForm({ ...form, tipo_descuento: event.target.value })} value={form.tipo_descuento}><option value="porcentaje">Porcentaje</option><option value="monto_fijo">Monto fijo</option></select></label>
         <Label className="block">Valor<Input className="mt-1 font-normal disabled:bg-slate-100" disabled={automatic} max={form.tipo_descuento === "porcentaje" ? 100 : undefined} min="0.01" name="valor" onChange={(event) => setForm({ ...form, valor: event.target.value })} required step="0.01" type="number" value={form.valor} /></Label>

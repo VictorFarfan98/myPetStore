@@ -17,9 +17,9 @@ export default async function PaquetesPage() {
 
   const [packages, customers, services, users] = await Promise.all([
     paquetesListar(),
-    clientesListarTodos(),
+    clientesListarTodos(20, 0),
     serviciosListarTodos(),
-    usuariosListarTodos()
+    usuariosListarTodos(50, 0)
   ]);
   if (packages.error || !packages.data || customers.error || !customers.data || services.error || !services.data || users.error || !users.data) {
     throw new Error("No se pudo cargar la administración de paquetes.");

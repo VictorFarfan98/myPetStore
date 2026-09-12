@@ -13,12 +13,13 @@ import type { EquipoBrowserProps } from "./types/EquipoBrowserProps";
 const emptyGroomer = { id: "", nombre: "", telefono: "", color: "#FFFF00", activo: true };
 const emptyManager = { id: "", editing: false, nombre: "", nombre_usuario: "", telefono: "", rol: "encargado", alcance: "todas_las_sucursales", peluquero_id: "", activo: true, sucursales: [] as number[] };
 
-export function EquipoBrowser({ managers, groomers, branches, assignments }: EquipoBrowserProps) {
+export function EquipoBrowser({ managers, groomers, branches, assignments, page, pageSize, total }: EquipoBrowserProps) {
   const [groomer, setGroomer] = useState(emptyGroomer);
   const [manager, setManager] = useState(emptyManager);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const managerAssignments = (id: string) => assignments.filter((item) => item.usuario_id === id && item.activo).map((item) => item.sucursal_id);
 
   function submitGroomer(event: React.FormEvent<HTMLFormElement>) {
@@ -63,6 +64,7 @@ export function EquipoBrowser({ managers, groomers, branches, assignments }: Equ
         { key: "estado", header: "Estado", render: (row) => <Badge variant="outline" className={row.activo ? "border-transparent bg-emerald-100 text-emerald-800" : "border-transparent bg-red-100 text-red-800"}>{row.activo ? "Activo" : "Inactivo"}</Badge> },
         { key: "acciones", header: "Acciones", render: (row) => ["encargado", "groomer", "driver"].includes(row.rol) ? <div className="flex gap-3"><Button className="h-auto p-0 font-semibold text-jade" onClick={() => setManager({ ...emptyManager, id: row.id, editing: true, nombre: row.nombre, nombre_usuario: row.nombre_usuario, telefono: row.telefono ?? "", rol: row.rol, alcance: row.alcance_acceso, peluquero_id: String(groomers.find((groomer) => groomer.usuario_id === row.id)?.id ?? ""), activo: row.activo, sucursales: managerAssignments(row.id) })} size="sm" type="button" variant="link">Editar</Button><Button className="h-auto p-0 font-semibold text-red-700" onClick={() => remove("manager", row.id)} size="sm" type="button" variant="link">Eliminar</Button></div> : "-" }
       ]} />
+      {totalPages > 1 && <div className="mt-5 flex items-center justify-between"><Button disabled={isPending || page <= 1} onClick={() => router.push(`/equipo?page=${page - 1}`)} size="sm" type="button" variant="outline">Anterior</Button><span className="text-sm text-slate-500">Página {page} de {totalPages}</span><Button disabled={isPending || page >= totalPages} onClick={() => router.push(`/equipo?page=${page + 1}`)} size="sm" type="button" variant="outline">Siguiente</Button></div>}
       <form className="mt-6 grid gap-4 rounded-lg border border-slate-200 bg-cloud/30 p-4 md:grid-cols-2" onSubmit={submitManager}>
         <h3 className="md:col-span-2 text-lg font-semibold text-ink">{manager.editing ? "Editar usuario" : "Nuevo usuario"}</h3>
         {manager.editing ? <input name="id" type="hidden" value={manager.id} /> : <Label className="md:col-span-2">UUID del usuario en Supabase Auth<Input className="mt-1" name="id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required value={manager.id} onChange={(e) => setManager({ ...manager, id: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Crea primero el usuario en Supabase Auth y pega aquí su UUID.</span></Label>}

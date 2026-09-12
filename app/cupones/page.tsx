@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
-import { clientesListarTodos } from "@/lib/rpc/clientes";
-import { cuponesListarTodos } from "@/lib/rpc/cupones";
+import { clientesListarTodos, clientesObtenerPorId } from "@/lib/rpc/clientes";
+import { cuponesListarPorClienteAdmin, cuponesListarTodos } from "@/lib/rpc/cupones";
 import { serviciosListarTodos } from "@/lib/rpc/servicios";
 import { usuariosListarTodos, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
@@ -20,15 +20,17 @@ export default async function CuponesPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const parsedCustomerId = Number.parseInt(params.cliente_id ?? "", 10);
   const customerId = Number.isInteger(parsedCustomerId) && parsedCustomerId > 0 ? parsedCustomerId : null;
-  const [coupons, customers, services, users] = await Promise.all([
-    cuponesListarTodos(customerId ? null : pageSize, customerId ? 0 : (page - 1) * pageSize),
-    clientesListarTodos(),
+  const [coupons, customers, services, users, selectedCustomer] = await Promise.all([
+    customerId ? cuponesListarPorClienteAdmin(customerId, pageSize, (page - 1) * pageSize) : cuponesListarTodos(pageSize, (page - 1) * pageSize),
+    clientesListarTodos(20, 0),
     serviciosListarTodos(),
-    usuariosListarTodos()
+    usuariosListarTodos(50, 0),
+    customerId ? clientesObtenerPorId(customerId) : Promise.resolve(null)
   ]);
   if (coupons.error || customers.error || services.error || users.error || !coupons.data || !customers.data || !services.data || !users.data) {
     throw new Error("No se pudo cargar la administración de cupones.");
   }
 
-  return <PageContainer><PageHeader eyebrow="Promociones" title="Cupones" description="Administra recompensas y promociones aplicables a los servicios." /><CuponesBrowser key={`${page}:${customerId ?? "todos"}`} coupons={coupons.data.datos} customers={customers.data.datos} services={services.data.datos.filter((service) => !service.es_adicional)} users={users.data.datos} page={page} pageSize={pageSize} total={coupons.data.total} initialCustomerId={customerId} /></PageContainer>;
+  const customerRows = selectedCustomer?.data && !customers.data.datos.some((customer) => customer.id === selectedCustomer.data?.id) ? [selectedCustomer.data, ...customers.data.datos] : customers.data.datos;
+  return <PageContainer><PageHeader eyebrow="Promociones" title="Cupones" description="Administra recompensas y promociones aplicables a los servicios." /><CuponesBrowser key={`${page}:${customerId ?? "todos"}`} coupons={coupons.data.datos} customers={customerRows} services={services.data.datos.filter((service) => !service.es_adicional)} users={users.data.datos} page={page} pageSize={pageSize} total={coupons.data.total} initialCustomerId={customerId} /></PageContainer>;
 }

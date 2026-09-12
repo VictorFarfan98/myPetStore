@@ -1629,6 +1629,16 @@ Acceso: Usuario activo para lectura; administrador o propietario para cambios; s
 
 Comportamiento: Lista los cupones propios del cliente y las promociones globales. El canje valida y calcula el descuento sobre el servicio principal y todos sus adicionales; los cupones reutilizables permanecen activos hasta su desactivación manual.
 
+Listar por cliente para administración — cupones_listar_por_cliente_admin
+
+Firma: cupones_listar_por_cliente_admin(p_cliente_id BIGINT, p_limite BIGINT DEFAULT 20, p_offset BIGINT DEFAULT 0)
+
+Retorno: JSONB
+
+Acceso: Administrador o propietario; service_role.
+
+Comportamiento: Lista de forma paginada los cupones del cliente y las promociones globales, incluyendo activos e inactivos.
+
 ### paquetes — Paquetes y asignaciones
 
 Resumen

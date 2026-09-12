@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronsUpDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
@@ -12,15 +12,22 @@ export function SearchableSelect<T extends string | number>({
   options,
   value,
   onChange,
-  placeholder = "Buscar..."
+  onSearch,
+  placeholder = "Buscar...",
+  disabled = false
 }: SearchableSelectProps<T>) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const requestRef = useRef(0);
+  const [remoteOptions, setRemoteOptions] = useState(options);
+  const [searching, startSearch] = useTransition();
   const selected = options.find((option) => option.value === value);
   const [query, setQuery] = useState(selected?.label ?? "");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const filteredOptions = options.filter((option) => option.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const visibleOptions = onSearch ? remoteOptions : options;
+  const selectedOption = visibleOptions.find((option) => option.value === value) ?? selected;
+  const filteredOptions = visibleOptions.filter((option) => option.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
   function changeOpen(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -64,6 +71,7 @@ export function SearchableSelect<T extends string | number>({
           aria-controls={listId}
           aria-haspopup="listbox"
           className="mt-1 w-full justify-between font-normal"
+          disabled={disabled}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
@@ -74,7 +82,7 @@ export function SearchableSelect<T extends string | number>({
           type="button"
           variant="outline"
         >
-          <span className={cn("truncate", !selected && "text-slate-500")}>{selected?.label ?? placeholder}</span>
+          <span className={cn("truncate", !selectedOption && "text-slate-500")}>{selectedOption?.label ?? placeholder}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -86,11 +94,19 @@ export function SearchableSelect<T extends string | number>({
             aria-label={placeholder}
             autoFocus
             onChange={(event) => {
-              setQuery(event.target.value);
+              const nextQuery = event.target.value;
+              setQuery(nextQuery);
               setActiveIndex(0);
+              if (onSearch && nextQuery.trim().length >= 2) {
+                const request = ++requestRef.current;
+                startSearch(async () => {
+                  const nextOptions = await onSearch(nextQuery.trim());
+                  if (request === requestRef.current) setRemoteOptions(nextOptions);
+                });
+              }
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder={placeholder}
+            placeholder={searching ? "Buscando..." : placeholder}
             role="searchbox"
             value={query}
           />
