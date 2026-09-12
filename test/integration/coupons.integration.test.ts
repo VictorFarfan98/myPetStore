@@ -95,6 +95,8 @@ describe("RPC de cupones contra PostgreSQL local", () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.administrator.email, FIXTURE_PASSWORD);
     const recordId = await createInProgressRecord(current, client, "2030-02-20T15:00:00-06:00");
+    const beforeRecord = await client.from("registros_servicio").select("estado, cupon_id, monto_final, monto_pagado").eq("id", recordId).single();
+    expect(beforeRecord.error).toBeNull();
 
     const result = await client.rpc("registros_servicio_completar", completeArgs(current, recordId, current.coupons.valid.id));
     expect(result.data).toBeNull();
@@ -103,6 +105,6 @@ describe("RPC de cupones contra PostgreSQL local", () => {
 
     const record = await client.from("registros_servicio").select("estado, cupon_id, monto_final, monto_pagado").eq("id", recordId).single();
     expect(record.error).toBeNull();
-    expect(record.data).toEqual({ estado: "en_progreso", cupon_id: null, monto_final: null, monto_pagado: null });
+    expect(record.data).toEqual(beforeRecord.data);
   });
 });

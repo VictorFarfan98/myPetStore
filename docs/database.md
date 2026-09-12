@@ -28,6 +28,10 @@ La migración `supabase/migrations/20260901000000_fix_user_profile_creation_perm
 
 La migración `supabase/migrations/20260903000000_fix_branch_deactivation_audit_permissions.sql` permite que la desactivación de una sucursal registre correctamente la cancelación automática de citas futuras.
 
+La migración `supabase/migrations/20260912000000_fix_worker_rpc_security.sql` mantiene privados los helpers internos de citas y permite que las RPC públicas de citas los invoquen con sus validaciones de rol y sucursal.
+
+La migración `supabase/migrations/20260912000100_fix_service_record_rpc_security.sql` permite que las RPC transaccionales de Hojas ejecuten sus escrituras protegidas conservando las validaciones explícitas de usuario, sucursal, rol, pagos y cupones.
+
 Los reportes están disponibles para `administrador`, `propietario` y `encargado`. El reemplazo manual de pagos está disponible para esos roles en registros accesibles; en registros completados solo `administrador` y `propietario` pueden modificar la lista. `groomer` y `driver` no pueden registrar pagos manuales, pero sí pueden ejecutar el pago automático de Q0 cuando cumple sus condiciones.
 
 Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
