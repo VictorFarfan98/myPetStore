@@ -873,13 +873,13 @@ Comportamiento: Devuelve el cliente, mascotas visibles y las últimas 10 citas c
 
 Listar progreso de fidelidad — clientes_progreso_fidelidad_listar
 
-Firma: clientes_progreso_fidelidad_listar()
+Firma: clientes_progreso_fidelidad_listar(p_cliente_ids BIGINT[] DEFAULT NULL)
 
 Retorno: JSONB
 
 Acceso: Usuario activo; service_role.
 
-Comportamiento: Devuelve el avance de cada cliente por servicio principal. Si venció la ventana de `fidelidad_dias_para_completar` o la ventana opcional de inactividad, devuelve `completados = 0` sin modificar datos.
+Comportamiento: Devuelve el avance de cada cliente por servicio principal. Cuando `p_cliente_ids` se proporciona, limita el resultado a esos clientes; cuando es `NULL`, conserva el listado completo. Si venció la ventana de `fidelidad_dias_para_completar` o la ventana opcional de inactividad, devuelve `completados = 0` sin modificar datos.
 
 La tabla `fidelidad_clientes_servicios` es la fuente de verdad del progreso por cliente y servicio. `fidelidad_ajustes` registra los cambios manuales hechos por administradores o propietarios. Los servicios completados actualizan el progreso mediante un trigger; al alcanzar el umbral se genera un cupón de 100% vinculado al mismo servicio.
 

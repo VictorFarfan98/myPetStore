@@ -11,12 +11,10 @@ import { createUserSupabaseClient } from "@/lib/supabase/server";
 export async function getClientes(page = 1, pageSize = 20, query = ""): Promise<ClientesData> {
   const offset = (page - 1) * pageSize;
   const normalizedQuery = query.trim().slice(0, 100);
-  const [clientesResult, progresoResult] = await Promise.all([
-    normalizedQuery ? clientesBuscarListar(normalizedQuery, pageSize, offset) : clientesListar(pageSize, offset),
-    clientesProgresoFidelidadListar()
-  ]);
+  const clientesResult = await (normalizedQuery ? clientesBuscarListar(normalizedQuery, pageSize, offset) : clientesListar(pageSize, offset));
   const clientes = unwrapRpcResult(clientesResult).datos;
   const customerIds = clientes.map((cliente) => cliente.id);
+  const progresoResult = customerIds.length ? await clientesProgresoFidelidadListar(customerIds) : { data: [], error: null };
   const supabase = await createUserSupabaseClient();
   const mascotasResult = customerIds.length
     ? await supabase.from("mascotas").select("id, cliente_id, nombre, raza").in("cliente_id", customerIds).eq("activo", true)
