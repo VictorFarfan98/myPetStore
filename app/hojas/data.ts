@@ -130,7 +130,8 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     const serviceDurations = mapServiceDurations(pricesRows, sizeById);
     const { employeeIdMap, groomerMap } = buildReferenceMaps(users, groomers);
     const recordsByAppointment = new Map(recordsRows.map((record) => [record.cita_id, record]));
-    const customerNameByPetId = new Map(pets.map((pet) => [pet.id, customers.find((customer) => customer.id === pet.cliente_id)?.name ?? ""]));
+    const customerById = new Map(customers.map((customer) => [customer.id, customer]));
+    const customerNameByPetId = new Map(pets.map((pet) => [pet.id, customerById.get(pet.cliente_id)?.name ?? ""]));
     const appointments = buildAppointments({
       citas: appointmentsRows,
       registrosByAppointment: recordsByAppointment,
