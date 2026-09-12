@@ -17,7 +17,7 @@ pnpm dev
 
 Open `http://localhost:3000`.
 
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `SUPABASE_SERVICE_ROLE_KEY` is only for trusted server processes and must never reach the browser.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
 Useful commands:
 

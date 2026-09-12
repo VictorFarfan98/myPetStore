@@ -14,9 +14,7 @@ El precio promocional de los servicios principales se configura opcionalmente en
 
 ## Database setup
 
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
-
-`SUPABASE_SERVICE_ROLE_KEY` is only needed for trusted internal processes, not for the web application.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
 Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
@@ -114,10 +112,6 @@ Constraints y triggers preservan la integridad aun si una función tiene un erro
 
 Las funciones complejas de historial usan SECURITY DEFINER únicamente cuando necesitan leer relaciones históricas que exceden la visibilidad fila por fila. Estas funciones validan el usuario explícitamente, fijan search_path = '' y no exponen helpers internos como API pública.
 
-## service_role
-
-service_role queda reservado para procesos internos como recordatorios automáticos, mantenimiento y tareas administrativas del servidor. Esta clave omite RLS y jamás debe llegar al navegador. Algunas RPC de negocio exigen un usuario humano porque deben llenar campos como creado_por_usuario_id; para esas operaciones se debe usar la sesión authenticated del empleado.
-
 ## Direct table access
 
 authenticated tiene acceso directo a tablas bajo RLS. La aplicación puede usar `.from(...)` cuando resulte conveniente, pero las RPC son la interfaz principal.
@@ -214,7 +208,7 @@ pets/
 signatures/
 services/
 
-`supabase_storage.sql` permite a usuarios autenticados subir y leer objetos bajo `services/`. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas, sin usar `SUPABASE_SERVICE_ROLE_KEY`.
+`supabase_storage.sql` permite a usuarios autenticados subir y leer objetos bajo `services/`. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
 
 Las fotos de servicio se guardan bajo `services/{cita_id}/{ingreso|egreso}/`. PostgreSQL conserva cada ruta en `registros_servicio_fotos`; el índice `(registro_servicio_id, momento, id)` optimiza las consultas por hoja y por momento. La aplicación no limita la cantidad de fotos, pero valida un máximo de 10 MB por archivo.
 

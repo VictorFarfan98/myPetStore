@@ -155,8 +155,8 @@ export async function createUserSupabaseClient() {
   const cookieStore = await cookies()
 
   return createServerClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
         getAll: () => cookieStore.getAll(),
@@ -232,26 +232,6 @@ Completar un servicio
 registros_servicio_completar recibe la información final, los montos y la lista completa de pagos. PostgreSQL verifica que el precio base y los servicios adicionales coincidan con las configuraciones activas, valida la fórmula final, el cupón, las fotos, la firma y la suma de pagos, y realiza todo en una sola transacción.
 
 Consulta la firma exacta en el catálogo de RPC de este documento o en rpc.sql antes de construir el objeto de parámetros.
-
-Proceso interno con service_role
-
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseAdmin = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { persistSession: false, autoRefreshToken: false } }
-)
-
-const { data, error } = await supabaseAdmin.rpc(
-  'recordatorios_citas_insertar',
-  {
-    p_cita_id: 100,
-    p_canal: 'whatsapp',
-    p_numero_destino: '+50255555555',
-    p_mensaje: 'Recordatorio de su cita',
-  }
-)
 
 Acceso directo opcional bajo RLS
 
