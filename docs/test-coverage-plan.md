@@ -60,7 +60,7 @@ Create at least:
 - A driver assigned to Branch B.
 - A customer and pet visible from Branch A.
 - An appointment and service record in Branch A.
-- A second appointment with a conflicting time slot.
+- An overlapping appointment, documenting that the current appointment RPCs do not reject groomer conflicts.
 - A completed service record with payments.
 - A valid, expired, redeemed, and wrong-service coupon.
 - Private Storage objects under the expected `services/{appointment}/{moment}/` paths.
@@ -77,12 +77,12 @@ Each row should have at least one allow and one deny assertion where applicable.
 | Global catalog changes | Allow | Deny unless documented | Deny | Deny |
 | Branch A records | Allow | Allow for assigned branch | Allow for assigned/assigned-work records | Allow for assigned branch |
 | Branch B records | Allow | Deny when unassigned | Deny when unassigned | Allow only when assigned |
-| Payments | Allow | Allow | Deny | Deny |
-| Reports | Allow | Deny | Deny | Deny |
+| Payments (read / manual write) | Allow | Allow | Read assigned work; manual deny | Read assigned branch; manual deny |
+| Reports | Allow | Allow | Deny | Deny |
 | Audit records | Global visibility | Assigned-branch visibility | Verify documented scope | Verify documented scope |
 | User and branch administration | Allow | Deny | Deny | Deny |
 
-Use the database documentation and RPC contracts as the final authority if a matrix row conflicts with an implementation detail.
+Use `setup.sql`, `rpc.sql`, and the ordered migrations as the final authority. The current worker-role migration allows `encargado` to query reports and replace payments on accessible in-progress records. `groomer` and `driver` cannot replace manual payments, but can use the automatic Q0 payment flow when its conditions are satisfied.
 
 ## Priority integration tests
 
@@ -103,7 +103,7 @@ Use the database documentation and RPC contracts as the final authority if a mat
 
 - A valid appointment is created through the RPC.
 - Invalid IDs, dates, origins, and price configuration are rejected.
-- Groomer conflicts are rejected atomically.
+- Overlapping groomer appointments are currently accepted by the appointment RPCs; retain a regression assertion for this behavior and track conflict enforcement separately.
 - Cancellation updates dependent workflow state correctly.
 
 ### Service records
@@ -125,9 +125,9 @@ Use the database documentation and RPC contracts as the final authority if a mat
 
 - An authenticated user can upload only to an allowed service path.
 - An anonymous user cannot upload or read private service objects.
-- A user cannot read photos belonging to an inaccessible service record.
+- The current Storage policy allows any `authenticated` user to read any `services/...` object, including objects for inaccessible records; assert and document this current behavior.
 - Authorized photo reads return short-lived signed URLs.
-- Invalid file type, size, moment, or path inputs are rejected at the application boundary.
+- The application validates image MIME type and the 10 MB limit before upload. Storage itself only checks the `services` prefix, while the photo RPC validates the `services/` path prefix and `ingreso`/`egreso` moment filter.
 
 ## Test organization
 
@@ -203,7 +203,7 @@ Use real Supabase RPC calls and sessions. Assert both allowed and denied behavio
 ```text
 Add real-database integration tests for appointments, service records, payments, and coupons using the fixtures in docs/test-coverage-plan.md.
 
-Cover conflicts, duplicate records, completion validation, exact payment totals, invalid amounts, coupon eligibility, expiration, redemption, and repeated single-use redemption. Assert atomic behavior where the RPC contract promises it. Keep existing unit tests unchanged and avoid adding dependencies.
+Cover the current appointment-overlap behavior (the RPC accepts overlapping groomer appointments), duplicate records, completion validation, exact payment totals, invalid amounts, coupon eligibility, expiration, redemption, and repeated single-use redemption. Assert atomic behavior where the RPC contract promises it. Keep existing unit tests unchanged and avoid adding dependencies.
 ```
 
 ### 5. Add private Storage coverage
@@ -211,7 +211,7 @@ Cover conflicts, duplicate records, completion validation, exact payment totals,
 ```text
 Add integration tests for the private petstore Storage bucket and service-photo workflow.
 
-Verify authenticated upload, anonymous denial, branch/record visibility, signed URL generation, allowed service paths, invalid paths, file-size/type validation, and intake/egress separation. Use local fixtures only. Preserve the existing private-bucket contract and do not expose privileged credentials to client code.
+Verify authenticated upload, anonymous denial, the current broad `services/` read policy across records and branches, signed URL generation, allowed service paths, invalid paths, application-level file-size/type validation, and intake/egress separation. Use local fixtures only. Preserve the existing private-bucket contract and do not expose privileged credentials to client code.
 ```
 
 ### 6. Add CI execution

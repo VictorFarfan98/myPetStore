@@ -22,13 +22,13 @@ Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para li
 
 ## Roles operativos
 
-La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.
+La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas en progreso sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.
 
 La migración `supabase/migrations/20260901000000_fix_user_profile_creation_permissions.sql` corrige la validación del UUID de Auth al crear perfiles desde Equipo sin exponer permisos sobre `auth.users`.
 
 La migración `supabase/migrations/20260903000000_fix_branch_deactivation_audit_permissions.sql` permite que la desactivación de una sucursal registre correctamente la cancelación automática de citas futuras.
 
-Los reportes solo están disponibles para `administrador`, `propietario` y `encargado`. Los pagos solo pueden registrarlos esos roles, excepto el pago automático de Q0 generado por un cupón automático del 100%.
+Los reportes están disponibles para `administrador`, `propietario` y `encargado`. El reemplazo manual de pagos está disponible para esos roles en registros accesibles; en registros completados solo `administrador` y `propietario` pueden modificar la lista. `groomer` y `driver` no pueden registrar pagos manuales, pero sí pueden ejecutar el pago automático de Q0 cuando cumple sus condiciones.
 
 Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
 
@@ -134,71 +134,21 @@ Por eso, las escrituras funcionales de la aplicación deben preferir RPC. El DEL
 
 ## RLS summary
 
-Área
-
-Encargado
-
-Administrador/propietario
-
-usuarios
-
-Solo lectura de su propia fila
-
-Acceso global
-
-usuarios_sucursales
-
-Solo sus asignaciones
-
-Acceso global
-
-clientes, mascotas
-
-Lectura y cambios globales según reglas de activos
-
-Acceso global, incluidos inactivos
-
-Catálogos
-
-Lectura de registros activos
-
-Administración completa
-
-Citas, servicios, pagos y recordatorios
-
-Según sucursales asignadas
-
-Acceso global
-
-Cupones
-
-Lectura
-
-Administración completa
-
-Paquetes
-
-No
-
-Administración completa
-
-Configuración
-
-Lectura
-
-Actualización
-
-Auditorías
-
-Solo auditorías de sucursales asignadas; no ve auditorías globales
-
-Todas las auditorías
-
-DELETE físico
-
-No
-
-Sí, bajo RLS y con auditoría automática en tablas sensibles
+| Área | Encargado | Groomer | Driver | Administrador/propietario |
+| --- | --- | --- | --- | --- |
+| `usuarios` | Solo su propia fila activa | Solo su propia fila activa | Solo su propia fila activa | Acceso global |
+| `usuarios_sucursales` | Solo sus asignaciones activas | Solo su asignación activa | Solo su asignación activa | Acceso global |
+| `clientes`, `mascotas` | Lectura y cambios globales según reglas de activos | Lectura y cambios globales según reglas de activos | Lectura y cambios globales según reglas de activos | Acceso global, incluidos inactivos |
+| Catálogos | Lectura de registros activos | Lectura de registros activos | Lectura de registros activos | Administración completa |
+| Citas | Lectura de sucursales asignadas; escritura en sucursales asignadas | Solo citas accesibles, incluida la asignación de trabajo en otra sucursal | Lectura de citas de la sucursal asignada | Acceso global |
+| Hojas de servicio | Acceso a registros de sucursales asignadas | Solo Hojas accesibles y asignadas | Registros de la sucursal asignada | Acceso global |
+| Pagos | Reemplazo manual en registros accesibles; completados solo si es administrador/propietario | Sin reemplazo manual; puede usar el pago automático Q0 válido | Sin reemplazo manual; puede usar el pago automático Q0 válido | Administración completa |
+| Recordatorios | Según sucursales asignadas | Según la Hoja/cita accesible | Según la sucursal asignada | Acceso global |
+| Cupones | Lectura | Lectura | Lectura | Administración completa |
+| Paquetes | Sin acceso | Sin acceso | Sin acceso | Administración completa |
+| Configuración | Lectura | Lectura | Lectura | Actualización |
+| Auditorías | Solo sucursales asignadas; no auditorías globales | Solo sucursales asignadas; no auditorías globales | Solo sucursales asignadas; no auditorías globales | Todas las auditorías |
+| DELETE físico | No | No | No | Sí, bajo RLS; las RPC de eliminación hacen soft delete |
 
 ## Storage
 
@@ -208,7 +158,7 @@ pets/
 signatures/
 services/
 
-`supabase_storage.sql` permite a usuarios autenticados subir y leer objetos bajo `services/`. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
+`supabase_storage.sql` permite a cualquier usuario con el rol JWT `authenticated` subir y leer objetos cuyo primer prefijo sea `services/`. La política no comprueba que el usuario esté activo, ni valida sucursal, cita, registro de servicio, momento, nombre de archivo o pertenencia del objeto. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
 
 Las fotos de servicio se guardan bajo `services/{cita_id}/{ingreso|egreso}/`. PostgreSQL conserva cada ruta en `registros_servicio_fotos`; el índice `(registro_servicio_id, momento, id)` optimiza las consultas por hoja y por momento. La aplicación no limita la cantidad de fotos, pero valida un máximo de 10 MB por archivo.
 
@@ -216,4 +166,4 @@ Las fotos de ingreso y egreso son opcionales por defecto. Un administrador o pro
 
 La migración elimina de `registros_servicio` las columnas legacy `foto_antes_url`, `foto_antes_subida_en`, `foto_despues_url` y `foto_despues_subida_en`. La tabla hija es la única fuente de fotos.
 
-Las carpetas son prefijos lógicos y aparecen cuando se sube el primer objeto. La aplicación debe usar el backend para subir y firmar URLs.
+Las carpetas son prefijos lógicos y aparecen cuando se sube el primer objeto. La aplicación sube con la sesión del navegador y genera las URLs firmadas desde el backend.

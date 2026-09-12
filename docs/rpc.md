@@ -1703,6 +1703,8 @@ Reprogramar cita, Cancelar cita, Marcar no asistencia, Obtener agenda
 
 Valores de `origen_cita`: `telefono`, `presencial`, `whatsapp`, `google`, `pauta_whatsapp`, `pauta_instagram`, `servicio_domicilio`.
 
+La migración de roles operativos deja las lecturas de citas sujetas a sucursal o trabajo asignado, pero las mutaciones de citas requieren `encargado`, `administrador` o `propietario`. `groomer` y `driver` tienen Agenda de solo lectura.
+
 Acciones
 
 Insertar — citas_insertar
@@ -1711,9 +1713,9 @@ Firma: citas_insertar(p_mascota_id BIGINT, p_sucursal_id BIGINT, p_peluquero_id 
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
-Comportamiento: Inserta una cita y calcula su fin con la duración general del servicio; si no existe, usa la duración configurada para la especie y clasificación de la mascota.
+Comportamiento: Inserta una cita y calcula su fin con la duración general del servicio; si no existe, usa la duración configurada para la especie y clasificación de la mascota. La RPC no valida solapamientos de citas del mismo peluquero.
 
 Obtener por ID — citas_obtener_por_id
 
@@ -1721,7 +1723,7 @@ Firma: citas_obtener_por_id(p_id BIGINT)
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Obtiene una fila por su llave; lanza REGISTRO_NO_ENCONTRADO si no existe o no es visible por RLS.
 
@@ -1731,7 +1733,7 @@ Firma: citas_listar(p_limite BIGINT DEFAULT NULL, p_offset BIGINT DEFAULT 0)
 
 Retorno: JSONB
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Lista únicamente registros activos con paginación opcional.
 
@@ -1751,7 +1753,7 @@ Firma: citas_actualizar(p_id BIGINT, p_mascota_id BIGINT, p_sucursal_id BIGINT, 
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Realiza una actualización completa con parámetros tipados y devuelve la fila resultante.
 
@@ -1761,7 +1763,7 @@ Firma: citas_eliminar(p_id BIGINT)
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Realiza soft delete (activo = FALSE) y devuelve la fila resultante.
 
@@ -1771,7 +1773,7 @@ Firma: citas_reprogramar(p_cita_id BIGINT, p_inicio_programado TIMESTAMPTZ, p_se
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Reprograma una cita, permite cambiar servicio y peluquero y recalcula `fin_programado` con la duración general del servicio, usando la duración específica como respaldo.
 
@@ -1781,7 +1783,7 @@ Firma: citas_cancelar(p_cita_id BIGINT, p_motivo TEXT)
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Cambia la cita a cancelada y registra auditoría con el motivo.
 
@@ -1791,7 +1793,7 @@ Firma: citas_marcar_no_asistio(p_cita_id BIGINT, p_motivo TEXT)
 
 Retorno: public.citas
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Cambia la cita a no_asistio y registra auditoría con el motivo.
 
@@ -1801,7 +1803,7 @@ Firma: citas_obtener_agenda(p_sucursal_id BIGINT, p_fecha_desde TIMESTAMPTZ, p_f
 
 Retorno: JSONB
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Devuelve la agenda anidada por rango con mascota, cliente, sucursal, servicio, peluquero y registro de servicio.
 
@@ -1827,6 +1829,8 @@ Operaciones específicas
 
 Iniciar servicio, Completar servicio, Obtener detalle completo
 
+Las operaciones de insertar, iniciar y completar actualizan la cita dentro de la misma transacción. Aunque el acceso al registro contempla trabajo asignado, la política final de `citas` permite esas actualizaciones solo a `encargado`, `administrador` o `propietario`; los trabajadores operativos pueden consultar y editar Hojas en progreso, pero no iniciar ni completar este flujo actualmente.
+
 Acciones
 
 Insertar — registros_servicio_insertar
@@ -1835,7 +1839,7 @@ Firma: registros_servicio_insertar(p_cita_id BIGINT, p_servicio_id BIGINT, p_pel
 
 Retorno: public.registros_servicio
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Inserta una fila y devuelve la fila creada.
 
@@ -1845,7 +1849,7 @@ Firma: registros_servicio_iniciar(p_cita_id BIGINT, p_servicio_id BIGINT, p_pelu
 
 Retorno: public.registros_servicio
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Crea atómicamente el registro de ingreso, fija inicio_real y cambia la cita a atendida.
 
@@ -1855,7 +1859,7 @@ Firma: registros_servicio_obtener_por_id(p_id BIGINT)
 
 Retorno: public.registros_servicio
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Obtiene una fila por su llave; lanza REGISTRO_NO_ENCONTRADO si no existe o no es visible por RLS.
 
@@ -1865,7 +1869,7 @@ Firma: registros_servicio_listar(p_limite BIGINT DEFAULT NULL, p_offset BIGINT D
 
 Retorno: JSONB
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Lista únicamente registros activos con paginación opcional. Si `p_sucursal_id` no es NULL, filtra por esa sucursal; el acceso del usuario a la sucursal continúa validándose mediante RLS.
 
@@ -1875,7 +1879,7 @@ Firma: registros_servicio_listar_por_rango(p_fecha_desde TIMESTAMPTZ, p_fecha_ha
 
 Retorno: JSONB
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
 Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal.
 
@@ -1915,9 +1919,11 @@ Firma: registros_servicio_completar(p_registro_servicio_id BIGINT, p_servicio_id
 
 Retorno: JSONB
 
-Acceso: Usuario con acceso a la sucursal; service_role.
+Acceso: Encargado, administrador o propietario con acceso a la sucursal; service_role.
 
 Comportamiento: Completa el servicio atómicamente: valida precios, fotos, firma, cupón y pagos; canjea el cupón y fija fin_real.
+
+Aunque la RPC valida acceso al registro, su actualización de la cita queda sujeta a la política final de `citas`; los trabajadores operativos no pueden completar este flujo actualmente.
 
 Obtener detalle completo — registros_servicio_obtener_detalle
 
@@ -2133,9 +2139,9 @@ Comportamiento: Actualiza completamente la configuración global, incluyendo el 
 
 ## Reportes
 
-`reportes_peluqueros_obtener()` devuelve los groomers activos con servicios completados agrupados por servicio principal y servicio adicional, cantidades, montos históricos y promedio de calificaciones. Solo incluye datos de sucursales visibles para el usuario.
+`reportes_peluqueros_obtener()` devuelve los groomers activos con servicios completados agrupados por servicio principal y servicio adicional, cantidades, montos históricos y promedio de calificaciones. Solo incluye datos de sucursales visibles para el usuario. El acceso está permitido para `administrador`, `propietario` y `encargado`; `groomer` y `driver` reciben `PA001`.
 
-`reportes_sucursales_obtener()` devuelve las sucursales activas visibles con citas completadas y próximas.
+`reportes_sucursales_obtener()` devuelve las sucursales activas visibles con citas completadas y próximas. El acceso está permitido para `administrador`, `propietario` y `encargado`; `groomer` y `driver` reciben `PA001`.
 
 Ambas funciones devuelven JSONB con la forma `{ datos, total }` y se consultan únicamente al abrir el reporte correspondiente.
 
