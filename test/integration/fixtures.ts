@@ -39,6 +39,13 @@ export const FIXTURE_USERS = {
     name: "Integration Driver",
     username: "integration-driver",
     phone: "+50255500105"
+  },
+  inactive: {
+    id: "00000000-0000-4000-8000-000000000106",
+    email: "integration-inactive@local.test",
+    name: "Integration Inactive",
+    username: "integration-inactive",
+    phone: "+50255500106"
   }
 } as const;
 
@@ -127,6 +134,11 @@ export async function createIntegrationFixtures() {
     rol: "driver",
     alcance_acceso: "sucursales_asignadas"
   });
+  await updateOne(service, "usuarios", FIXTURE_USERS.inactive.id, {
+    rol: "encargado",
+    alcance_acceso: "sucursales_asignadas",
+    activo: false
+  });
 
   const groomer = await insertOne(service, "peluqueros", {
     nombre: "Integration Groomer",
@@ -135,6 +147,12 @@ export async function createIntegrationFixtures() {
     activo: true
   });
   await updateOne(service, "peluqueros", String(groomer.id), { usuario_id: FIXTURE_USERS.groomer.id });
+  const unassignedGroomer = await insertOne(service, "peluqueros", {
+    nombre: "Integration Unassigned Groomer",
+    telefono: "+50255500302",
+    color_calendario: "#CC6633",
+    activo: true
+  });
 
   const sizeResult = await service.from("tamanos").select().eq("id", 1).single();
   const size = await requireData("select default size", sizeResult.data, sizeResult.error);
@@ -182,10 +200,10 @@ export async function createIntegrationFixtures() {
   const paymentMethodResult = await service.from("metodos_pago").select().eq("id", 1).single();
   const paymentMethod = await requireData("select cash payment method", paymentMethodResult.data, paymentMethodResult.error);
 
-  const createAppointment = (start: string) => insertOne(service, "citas", {
+  const createAppointment = (start: string, branchId = branchA.id, groomerId = groomer.id) => insertOne(service, "citas", {
     mascota_id: pet.id,
-    sucursal_id: branchA.id,
-    peluquero_id: groomer.id,
+    sucursal_id: branchId,
+    peluquero_id: groomerId,
     servicio_id: primaryService.id,
     creada_por_usuario_id: FIXTURE_USERS.administrator.id,
     inicio_programado: start,
@@ -197,6 +215,8 @@ export async function createIntegrationFixtures() {
   const appointment = await createAppointment("2030-01-10T15:00:00-06:00");
   const overlappingAppointment = await createAppointment("2030-01-10T15:30:00-06:00");
   const completedAppointment = await createAppointment("2030-01-11T15:00:00-06:00");
+  const crossBranchAppointment = await createAppointment("2030-01-12T15:00:00-06:00", branchB.id);
+  const otherBranchAppointment = await createAppointment("2030-01-12T17:00:00-06:00", branchB.id, unassignedGroomer.id);
 
   execFileSync("docker", ["exec", "-i", "supabase_db_myPetStore", "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], {
     input: `
@@ -232,6 +252,25 @@ SET firma_entrega_url = 'integration/signatures/delivery.png',
     monto_pagado = 75,
     estado = 'completado'
 WHERE id = 302;
+
+UPDATE public.citas
+SET estado = 'atendida'
+WHERE id IN (${crossBranchAppointment.id}, ${otherBranchAppointment.id});
+
+INSERT INTO public.registros_servicio (
+  id, cita_id, servicio_id, peluquero_id, tamano_id, estado, activo,
+  firma_ingreso_url, observaciones_ingreso, notas_servicio
+) VALUES
+  (303, ${crossBranchAppointment.id}, ${primaryService.id}, ${groomer.id}, ${size.id},
+   'en_progreso', TRUE, 'integration/signatures/intake-b-assigned.png', '', ''),
+  (304, ${otherBranchAppointment.id}, ${primaryService.id}, ${unassignedGroomer.id}, ${size.id},
+   'en_progreso', TRUE, 'integration/signatures/intake-b-other.png', '', '');
+
+INSERT INTO public.pagos (
+  registro_servicio_id, metodo_pago_id, monto, creado_por_usuario_id, activo
+) VALUES
+  (303, ${paymentMethod.id}, 10, '${FIXTURE_USERS.administrator.id}', TRUE),
+  (304, ${paymentMethod.id}, 11, '${FIXTURE_USERS.administrator.id}', TRUE);
 COMMIT;
 `,
     encoding: "utf8"
@@ -241,6 +280,17 @@ COMMIT;
   const inProgressRecord = await requireData("select in-progress record", inProgressResult.data, inProgressResult.error);
   const completedRecordResult = await service.from("registros_servicio").select().eq("id", 302).single();
   const completedRecordDraft = await requireData("select completed record", completedRecordResult.data, completedRecordResult.error);
+  const branchAssignedResult = await service.from("registros_servicio").select().eq("id", 303).single();
+  const branchAssignedRecord = await requireData("select branch-assigned record", branchAssignedResult.data, branchAssignedResult.error);
+  const otherBranchResult = await service.from("registros_servicio").select().eq("id", 304).single();
+  const otherBranchRecord = await requireData("select other branch record", otherBranchResult.data, otherBranchResult.error);
+
+  const paymentResult = await service.from("pagos").select().eq("registro_servicio_id", 302).single();
+  const completedPayment = await requireData("select completed payment", paymentResult.data, paymentResult.error);
+  const branchAssignedPaymentResult = await service.from("pagos").select().eq("registro_servicio_id", 303).single();
+  const branchAssignedPayment = await requireData("select branch-assigned payment", branchAssignedPaymentResult.data, branchAssignedPaymentResult.error);
+  const otherBranchPaymentResult = await service.from("pagos").select().eq("registro_servicio_id", 304).single();
+  const otherBranchPayment = await requireData("select other branch payment", otherBranchPaymentResult.data, otherBranchPaymentResult.error);
 
   const storagePaths = [
     `services/${completedAppointment.id}/ingreso/intake.png`,
@@ -253,6 +303,23 @@ COMMIT;
     });
     if (uploaded.error) throw new Error(`upload ${path} failed: ${uploaded.error.message}`);
   }
+
+  const auditA = await insertOne(service, "auditorias", {
+    tipo_entidad: "integration",
+    entidad_id: "branch-a-visible",
+    accion: "fixture",
+    valores_nuevos: { branch: "a" },
+    sucursal_id: branchA.id,
+    usuario_id: FIXTURE_USERS.administrator.id
+  });
+  const auditB = await insertOne(service, "auditorias", {
+    tipo_entidad: "integration",
+    entidad_id: "branch-b-protected",
+    accion: "fixture",
+    valores_nuevos: { branch: "b" },
+    sucursal_id: branchB.id,
+    usuario_id: FIXTURE_USERS.administrator.id
+  });
 
   const coupons = {
     valid: await insertOne(service, "cupones", {
@@ -317,9 +384,23 @@ COMMIT;
     pet,
     size,
     groomer,
+    unassignedGroomer,
     services: { primary: primaryService, other: otherService },
-    appointments: { primary: appointment, overlapping: overlappingAppointment, completed: completedAppointment },
-    records: { inProgress: inProgressRecord, completed: completedRecordDraft },
+    appointments: {
+      primary: appointment,
+      overlapping: overlappingAppointment,
+      completed: completedAppointment,
+      crossBranch: crossBranchAppointment,
+      otherBranch: otherBranchAppointment
+    },
+    records: {
+      inProgress: inProgressRecord,
+      completed: completedRecordDraft,
+      crossBranch: branchAssignedRecord,
+      otherBranch: otherBranchRecord
+    },
+    payments: { completed: completedPayment, crossBranch: branchAssignedPayment, otherBranch: otherBranchPayment },
+    audits: { a: auditA, b: auditB },
     coupons,
     storagePaths
   };
