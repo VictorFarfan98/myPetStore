@@ -117,7 +117,7 @@ export async function getMascotaHistory(petId: number): Promise<{ history?: Masc
   if (result.error || !result.data) return { error: "No se pudo cargar el historial de la mascota." };
   const data = result.data as { citas?: Array<Record<string, unknown>> };
   return {
-    history: await Promise.all((data.citas ?? []).map(async (appointment) => {
+    history: (data.citas ?? []).map((appointment) => {
       const record = appointment.registro_servicio as Record<string, unknown> | null;
       const branch = appointment.sucursal as Record<string, unknown> | undefined;
       const service = appointment.servicio as Record<string, unknown> | undefined;
@@ -134,6 +134,6 @@ export async function getMascotaHistory(petId: number): Promise<{ history?: Masc
         hasSignature: Boolean(record?.firma_entrega_url),
         hasPhotos: Boolean(record?.has_photos)
       };
-    }))
+    })
   };
 }

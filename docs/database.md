@@ -19,6 +19,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
 Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
+Paquetes usa `paquetes_listar` con paginación; cada paquete incluye solo las cinco asignaciones más recientes y el total de asignaciones.
 
 ## Roles operativos
 

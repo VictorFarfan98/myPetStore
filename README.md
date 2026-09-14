@@ -10,14 +10,16 @@ Spanish-first grooming operations app for a Guatemala pet store chain.
 
 ## Local development
 
-The repository uses pnpm and a `pnpm-lock.yaml`. Use pnpm as the canonical package manager; do not create a second lockfile with `npm install`.
+The repository uses pnpm and a `pnpm-lock.yaml`. Use pnpm as the canonical package manager; do not install dependencies with npm or create a second lockfile.
 
 Prerequisites:
 
 - Node.js 22.
-- pnpm 9.
+- pnpm 10.34.5.
 - Docker Desktop running.
 - Supabase CLI installed and available as `supabase`.
+
+The pnpm version is pinned in `package.json`. The `pnpm-workspace.yaml` configuration allows the native build scripts required by `esbuild`, `sharp`, and `unrs-resolver` during installation.
 
 ### New developer setup
 

@@ -5,8 +5,7 @@ import { StatCard } from "@/components/general/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getDashboardData } from "./_lib/dashboard-data";
-import { todayInGuatemala } from "@/lib/domain/date-time";
-import { getCompletedByBranch, getCompletedByGroomer, getStatusCounts } from "@/lib/domain/reports";
+import { getStatusCounts } from "@/lib/domain/reports";
 import { roleLabels, statusLabels, statusTone } from "@/lib/labels";
 import { requireBackOfficeAccess } from "@/lib/access";
 
@@ -15,16 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   await requireBackOfficeAccess();
   const data = await getDashboardData();
-  const today = todayInGuatemala();
-  const todaysAppointments = data.appointments.filter((appointment) =>
-    appointment.scheduledStart.startsWith(today)
-  );
-  const statusCounts = getStatusCounts(todaysAppointments);
-  const completedByGroomer = getCompletedByGroomer(data);
-  const completedByBranch = getCompletedByBranch(data);
-
-  const totalCompleted = completedByGroomer.reduce((total, item) => total + item.completed, 0);
-  const upcoming = completedByBranch.reduce((total, item) => total + item.upcoming, 0);
+  const statusCounts = getStatusCounts(data.todaysAppointments);
 
   return (
     <PageContainer>
@@ -43,14 +33,14 @@ export default async function DashboardPage() {
         <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Citas de hoy"
-            value={todaysAppointments.length}
+            value={data.todaysAppointments.length}
             hint="En todas las sucursales activas"
             icon={CalendarClock}
           />
           <StatCard
             label="Completadas hoy"
             value={statusCounts.completed}
-            hint={`${totalCompleted} grooming completo en el historial`}
+            hint={`${data.totalCompleted} grooming completo en el historial`}
             icon={CheckCircle2}
           />
           <StatCard
@@ -61,7 +51,7 @@ export default async function DashboardPage() {
           />
           <StatCard
             label="Proximas"
-            value={upcoming}
+            value={data.upcoming}
             hint="Citas futuras abiertas"
             icon={ClipboardList}
           />

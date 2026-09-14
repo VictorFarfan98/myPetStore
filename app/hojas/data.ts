@@ -3,6 +3,7 @@ import "server-only";
 import { emptyAppData } from "@/lib/empty-app-data";
 import {
   buildAppointments,
+  buildAgendaReferences,
   buildGroomingRecords,
   buildReferenceMaps,
   buildUsers,
@@ -17,9 +18,7 @@ import {
 import { createUserSupabaseClient } from "@/lib/supabase/server";
 import { unwrapRpcResult } from "@/lib/rpc/core";
 import { citasObtenerAgenda } from "@/lib/rpc/citas";
-import { clientesListar } from "@/lib/rpc/clientes";
 import { configuracionSistemaObtener } from "@/lib/rpc/configuracion_sistema";
-import { mascotasListar } from "@/lib/rpc/mascotas";
 import { metodosPagoListar } from "@/lib/rpc/metodos_pago";
 import { peluquerosListar } from "@/lib/rpc/peluqueros";
 import { preciosServiciosListar } from "@/lib/rpc/precios_servicios";
@@ -30,7 +29,7 @@ import { tamanosListar } from "@/lib/rpc/tamanos";
 import { usuariosListar, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
 import type { AppData, SystemRole } from "@/lib/domain/types";
-import type { CitaAgendaRow, CitaRow, PagoRow, RegistroServicioRow } from "@/lib/infrastructure/rpc/types";
+import type { ClienteRow, CitaAgendaRow, CitaRow, MascotaRow, PagoRow, RegistroServicioRow } from "@/lib/infrastructure/rpc/types";
 
 function addDays(date: Date, days: number) {
   const next = new Date(date);
@@ -55,19 +54,22 @@ async function loadDateAppointments(date: string, branchId: number | null) {
     p_fecha_hasta: range.until
   }));
 
-  return rows.map((row: CitaAgendaRow): CitaRow => ({
-    id: row.id,
-    mascota_id: row.mascota.id,
-    sucursal_id: row.sucursal.id,
-    servicio_id: row.servicio.id,
-    peluquero_id: row.peluquero?.id ?? null,
-    creada_por_usuario_id: "",
-    inicio_programado: row.inicio_programado,
-    fin_programado: row.fin_programado,
-    estado: row.estado,
-    origen: row.origen,
-    activo: row.activo
-  }));
+  return {
+    rows,
+    appointments: rows.map((row: CitaAgendaRow): CitaRow => ({
+      id: row.id,
+      mascota_id: row.mascota.id,
+      sucursal_id: row.sucursal.id,
+      servicio_id: row.servicio.id,
+      peluquero_id: row.peluquero?.id ?? null,
+      creada_por_usuario_id: "",
+      inicio_programado: row.inicio_programado,
+      fin_programado: row.fin_programado,
+      estado: row.estado,
+      origen: row.origen,
+      activo: row.activo
+    }))
+  };
 }
 
 async function loadHistoryAppointments(records: RegistroServicioRow[]) {
@@ -82,15 +84,40 @@ async function loadHistoryAppointments(records: RegistroServicioRow[]) {
   return (result.data ?? []) as CitaRow[];
 }
 
+async function loadHistoryReferences(appointments: CitaRow[], sizeById: Map<number, string>) {
+  const petIds = [...new Set(appointments.map((appointment) => appointment.mascota_id))];
+  if (!petIds.length) return { customers: [], pets: [] };
+
+  const supabase = await createUserSupabaseClient();
+  const petsResult = await supabase
+    .from("mascotas")
+    .select("id, cliente_id, nombre, especie, raza, tamano_id, foto_perfil_url, fecha_nacimiento, notas_salud, notas_comportamiento, intervalo_preferido_dias, activo")
+    .in("id", petIds)
+    .eq("activo", true);
+  if (petsResult.error) throw new Error("No se pudieron cargar las mascotas del historial.");
+
+  const customerIds = [...new Set((petsResult.data ?? []).map((pet) => pet.cliente_id))];
+  const customersResult = customerIds.length
+    ? await supabase.from("clientes").select("id, nombre, telefono, email, whatsapp_opt_in, sms_opt_in, notas, activo").in("id", customerIds).eq("activo", true)
+    : { data: [], error: null };
+  if (customersResult.error) throw new Error("No se pudieron cargar los clientes del historial.");
+
+  const customers = (customersResult.data ?? []) as ClienteRow[];
+  const pets = (petsResult.data ?? []) as MascotaRow[];
+  const customerIdsSet = new Set(customers.map((customer) => customer.id));
+  return {
+    customers: customers.map(mapCustomer),
+    pets: pets.filter((pet) => customerIdsSet.has(pet.cliente_id)).map((pet) => mapPet(pet, sizeById))
+  };
+}
+
 export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string } = {}): Promise<AppData> {
   try {
-    const [branchesResult, usersResult, groomersResult, assignmentsResult, customersResult, petsResult, sizesResult, servicesResult, pricesResult, paymentMethodsResult, appointmentsResult, recordsResult, profileResult, configResult] = await Promise.all([
+    const [branchesResult, usersResult, groomersResult, assignmentsResult, sizesResult, servicesResult, pricesResult, paymentMethodsResult, appointmentsResult, recordsResult, profileResult, configResult] = await Promise.all([
       sucursalesListar(null, 0),
       usuariosListar(null, 0),
       peluquerosListar(null, 0),
       usuariosSucursalesListar(null, 0),
-      clientesListar(null, 0),
-      mascotasListar(null, 0),
       tamanosListar(null, 0),
       serviciosListar(null, 0),
       preciosServiciosListar(null, 0),
@@ -109,36 +136,33 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     const usersRows = unwrapRpcResult(usersResult).datos;
     const groomersRows = unwrapRpcResult(groomersResult).datos;
     const assignments = unwrapRpcResult(assignmentsResult).datos;
-    const customersRows = unwrapRpcResult(customersResult).datos;
-    const petsRows = unwrapRpcResult(petsResult).datos;
     const sizesRows = unwrapRpcResult(sizesResult).datos;
     const servicesRows = unwrapRpcResult(servicesResult).datos;
     const pricesRows = unwrapRpcResult(pricesResult).datos;
     const paymentMethodRows = unwrapRpcResult(paymentMethodsResult).datos;
     const recordsRows = unwrapRpcResult(recordsResult).datos;
-    const appointmentsRows = appointmentsResult ?? await loadHistoryAppointments(recordsRows);
+    const appointmentsRows = appointmentsResult?.appointments ?? await loadHistoryAppointments(recordsRows);
     const profile = unwrapRpcResult(profileResult);
     const config = unwrapRpcResult(configResult);
     const branches = branchesRows.filter((branch) => branch.activo).map(mapBranch);
     const users = usersRows.filter((user) => user.activo);
     const groomers = groomersRows.filter((groomer) => groomer.activo);
-    const customers = customersRows.filter((customer) => customer.activo).map(mapCustomer);
     const sizes = sizesRows.filter((size) => size.activo);
-    const pets = petsRows.filter((pet) => pet.activo);
-    const allServices = new Map(servicesRows.map((service) => [service.id, service]));
     const sizeById = new Map(sizes.map((size) => [size.id, size.nombre]));
+    const references = appointmentsResult ? buildAgendaReferences(appointmentsResult.rows) : await loadHistoryReferences(appointmentsRows, sizeById);
+    const { customers, pets } = references;
+    const allServices = new Map(servicesRows.map((service) => [service.id, service]));
     const serviceDurations = mapServiceDurations(pricesRows, sizeById);
-    const { employeeIdMap, groomerMap } = buildReferenceMaps(users, groomers);
+    const { employeeIdMap } = buildReferenceMaps(users);
     const recordsByAppointment = new Map(recordsRows.map((record) => [record.cita_id, record]));
     const customerById = new Map(customers.map((customer) => [customer.id, customer]));
-    const customerNameByPetId = new Map(pets.map((pet) => [pet.id, customerById.get(pet.cliente_id)?.name ?? ""]));
+    const customerNameByPetId = new Map(pets.map((pet) => [pet.id, customerById.get(pet.customerId)?.name ?? ""]));
     const appointments = buildAppointments({
       citas: appointmentsRows,
       registrosByAppointment: recordsByAppointment,
-      createdByMap: employeeIdMap,
-      groomerMap
+      createdByMap: employeeIdMap
     });
-    const groomingRecords = await buildGroomingRecords({
+    const groomingRecords = buildGroomingRecords({
       registros: recordsRows,
       preciosServicios: pricesRows,
       serviceById: allServices,
@@ -168,11 +192,10 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
         peluqueros: groomers,
         assignments,
         activeBranchIds: branches.map((branch) => branch.id),
-        employeeIdMap,
-        groomerIdMap: groomerMap
+        employeeIdMap
       }),
       customers,
-      pets: pets.map((pet) => mapPet(pet, sizeById)),
+      pets,
       sizes: sizes.map((size) => ({ id: size.id, name: size.nombre, species: size.especie === "perro" || size.especie === "gato" ? size.especie : "otro" })),
       services: mapServices(servicesRows, serviceDurations),
       serviceDurations,

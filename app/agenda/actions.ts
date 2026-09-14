@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAppointment } from "@/lib/application/appointments";
+import { unwrapRpcResult } from "@/lib/rpc/core";
+import { mascotasBuscarListar } from "@/lib/rpc/mascotas";
+import { createUserSupabaseClient } from "@/lib/supabase/server";
 import { appointmentGateway } from "@/lib/infrastructure/appointments";
+import type { ClienteRow } from "@/lib/infrastructure/rpc/types";
 
 function text(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
@@ -47,7 +50,7 @@ function errorMessage(errorCode?: string) {
 
 export async function createCita(formData: FormData) {
   try {
-    await createAppointment(params(formData), appointmentGateway);
+    await appointmentGateway.create(params(formData));
     revalidatePath("/agenda");
     return { ok: true };
   } catch (error) {
@@ -97,5 +100,30 @@ export async function cancelCita(formData: FormData) {
     if (code(error) === "PN001") return { error: "La cita no existe." };
     if (code(error) === "PV001") return { error: "Escribe un motivo para cancelar la cita." };
     return { error: "No se pudo cancelar la cita." };
+  }
+}
+
+export async function searchCitaMascotas(query: string) {
+  const normalizedQuery = query.trim().slice(0, 100);
+  if (normalizedQuery.length < 2) return { pets: [], customers: [] };
+
+  try {
+    const pets = unwrapRpcResult(await mascotasBuscarListar(normalizedQuery, 20, 0)).datos.filter((pet) => pet.activo);
+    if (!pets.length) return { pets: [], customers: [] };
+
+    const supabase = await createUserSupabaseClient();
+    const customerIds = [...new Set(pets.map((pet) => pet.cliente_id))];
+    const result = await supabase
+      .from("clientes")
+      .select("id, nombre, telefono, email, whatsapp_opt_in, sms_opt_in, notas, activo")
+      .in("id", customerIds)
+      .eq("activo", true);
+    if (result.error) return { pets: [], customers: [], error: "No se pudieron buscar las mascotas." };
+
+    const customers = result.data as ClienteRow[];
+    const visibleCustomerIds = new Set(customers.map((customer) => customer.id));
+    return { pets: pets.filter((pet) => visibleCustomerIds.has(pet.cliente_id)), customers };
+  } catch {
+    return { pets: [], customers: [], error: "No se pudieron buscar las mascotas." };
   }
 }

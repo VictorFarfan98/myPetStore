@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { AlertTriangle, CalendarPlus, CheckCircle2, Wand2 } from "lucide-react";
 import { hasGroomerConflict } from "@/lib/domain/appointment-rules";
-import { todayInGuatemala } from "@/lib/domain/date-time";
+import { dateInGuatemala, todayInGuatemala } from "@/lib/domain/date-time";
 import { buildReminderMessage } from "@/lib/domain/reminder-formatting";
+import { mapCustomer, mapPet } from "@/lib/app-data-mappers";
 import type { AppData, Appointment } from "@/lib/domain/types";
-import { cancelCita, createCita, deleteCita, updateCita } from "../actions";
+import { cancelCita, createCita, deleteCita, searchCitaMascotas, updateCita } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,11 +37,13 @@ export function ScheduleForm({
   appointment?: Appointment;
   onSaved?: () => void;
 }) {
+  const [availablePets, setAvailablePets] = useState(data.pets);
+  const [availableCustomers, setAvailableCustomers] = useState(data.customers);
   const [branchId, setBranchId] = useState(appointment?.branchId ?? data.branches[0]?.id ?? 0);
   const [petId, setPetId] = useState(appointment?.petId ?? 0);
   const [groomerId, setGroomerId] = useState(appointment?.groomerId ?? data.users.find((user) => user.role === "groomer")?.id ?? 0);
   const [serviceId, setServiceId] = useState(appointment?.serviceIds[0] ?? data.services.find((service) => !service.additional)?.id ?? 0);
-  const [date, setDate] = useState(appointment ? appointment.scheduledStart.slice(0, 10) : initialDate);
+  const [date, setDate] = useState(appointment ? dateInGuatemala(appointment.scheduledStart) : initialDate);
   const [time, setTime] = useState(appointment ? new Date(appointment.scheduledStart).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }) : initialTime);
   const [source, setSource] = useState(sourceValues[appointment?.source ?? "walk_in"]);
   const [message, setMessage] = useState("");
@@ -48,14 +51,28 @@ export function ScheduleForm({
   const primaryServices = data.services.filter((service) => !service.additional);
 
   const selectedService = primaryServices.find((service) => service.id === serviceId) ?? primaryServices[0];
-  const selectedPet = data.pets.find((pet) => pet.id === petId);
-  const selectedCustomer = data.customers.find((customer) => customer.id === selectedPet?.customerId);
+  const selectedPet = availablePets.find((pet) => pet.id === petId);
+  const selectedCustomer = availableCustomers.find((customer) => customer.id === selectedPet?.customerId);
   const selectedBranch = data.branches.find((branch) => branch.id === branchId) ?? data.branches[0];
   const groomers = data.users.filter((user) => user.role === "groomer" && user.branchIds.includes(branchId));
-  const petOptions = data.pets.map((pet) => {
-    const customer = data.customers.find((item) => item.id === pet.customerId);
+  const petOptions = availablePets.map((pet) => {
+    const customer = availableCustomers.find((item) => item.id === pet.customerId);
     return { value: pet.id, label: `${pet.name} · ${customer?.name ?? "Sin cliente"} · ${customer?.phone ?? ""}` };
   });
+
+  async function searchPets(query: string) {
+    const result = await searchCitaMascotas(query);
+    if (result.error) return [];
+    const sizeById = new Map((data.sizes ?? []).map((size) => [size.id, size.name]));
+    const foundPets = result.pets.map((pet) => mapPet(pet, sizeById));
+    const foundCustomers = result.customers.map(mapCustomer);
+    setAvailablePets((current) => [...current, ...foundPets.filter((pet) => !current.some((item) => item.id === pet.id))]);
+    setAvailableCustomers((current) => [...current, ...foundCustomers.filter((customer) => !current.some((item) => item.id === customer.id))]);
+    return foundPets.map((pet) => {
+      const customer = foundCustomers.find((item) => item.id === pet.customerId);
+      return { value: pet.id, label: `${pet.name} · ${customer?.name ?? "Sin cliente"} · ${customer?.phone ?? ""}` };
+    });
+  }
 
   const durationForService = (id: number) => data.services.find((service) => service.id === id)?.generalDurationMinutes ?? data.serviceDurations?.find((item) => item.serviceId === id && item.species === selectedPet?.species && item.size === selectedPet?.size)?.minutes ?? 30;
   const selectedDuration = durationForService(serviceId);
@@ -146,7 +163,7 @@ export function ScheduleForm({
         </Label>
         <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Mascota
-          <SearchableSelect options={petOptions} value={petId || null} onChange={(value) => setPetId(value ?? 0)} placeholder="Buscar mascota, dueño o teléfono" />
+          <SearchableSelect options={petOptions} value={petId || null} onChange={(value) => setPetId(value ?? 0)} onSearch={searchPets} placeholder="Buscar mascota, dueño o teléfono" />
         </Label>
         <Label className="grid gap-1 text-sm font-medium text-slate-700">
           Groomer

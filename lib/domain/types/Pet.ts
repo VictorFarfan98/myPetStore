@@ -10,7 +10,6 @@ export type Pet = {
   size: PetSize;
   profilePhotoUrl?: string;
   birthdate?: string;
-  ageEstimate?: string;
   healthNotes: string;
   behaviorNotes: string;
 };

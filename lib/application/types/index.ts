@@ -1,5 +1,4 @@
 export type { ApplyCouponInput } from "./ApplyCouponInput";
-export type { AppointmentGateway } from "./AppointmentGateway";
 export type { Coupon } from "./Coupon";
 export type { CouponGateway } from "./CouponGateway";
 export type { CreateAppointmentInput } from "./CreateAppointmentInput";

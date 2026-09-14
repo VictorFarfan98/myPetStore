@@ -22,15 +22,6 @@ export function normalizeText(value: string | null | undefined) {
   return (value ?? "").trim();
 }
 
-export function dateInGuatemala(value: Date | string) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Guatemala",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date(value));
-}
-
 export function normalizeSpecies(value: string | null | undefined): Species {
   const normalized = normalizeText(value).toLowerCase();
   if (normalized === "perro" || normalized === "gato" || normalized === "otro") {
@@ -80,13 +71,13 @@ function colorForIndex(index: number) {
   return palette[index % palette.length];
 }
 
-export function buildReferenceMaps(users: UsuarioRow[], peluqueros: Array<{ id: number }>) {
+export function buildReferenceMaps(users: UsuarioRow[]) {
   const employeeIdMap = new Map<string, number>();
   users
     .slice()
     .sort((a, b) => a.nombre_usuario.localeCompare(b.nombre_usuario))
     .forEach((user, index) => employeeIdMap.set(user.id, index + 1));
-  return { employeeIdMap, groomerMap: new Map(peluqueros.map((row) => [row.id, row.id])) };
+  return { employeeIdMap };
 }
 
 export function mapBranch(row: SucursalRow) {
@@ -121,7 +112,6 @@ export function mapPet(row: MascotaRow, sizeById: Map<number, string | undefined
     size: normalizeSize(sizeById.get(row.tamano_id)),
     profilePhotoUrl: row.foto_perfil_url ?? undefined,
     birthdate: toIso(row.fecha_nacimiento),
-    ageEstimate: undefined,
     healthNotes: normalizeText(row.notas_salud),
     behaviorNotes: normalizeText(row.notas_comportamiento)
   };
@@ -133,7 +123,6 @@ export function buildUsers(args: {
   assignments: UsuarioSucursalRow[];
   activeBranchIds: number[];
   employeeIdMap: Map<string, number>;
-  groomerIdMap: Map<number, number>;
 }) {
   const employeeBranchMap = new Map<number, number[]>();
   const employeeIds = new Set(args.users.map((user) => user.id));
@@ -178,7 +167,7 @@ export function buildUsers(args: {
     .filter((row) => row.activo && (row.usuario_id === null || !employeeIds.has(row.usuario_id)))
     .sort((a, b) => a.nombre.localeCompare(b.nombre))
     .map((row, index) => {
-      const id = args.groomerIdMap.get(row.id) ?? 0;
+      const id = row.id;
 
       return {
         id,
@@ -199,7 +188,6 @@ export function buildAppointments(args: {
   citas: CitaRow[];
   registrosByAppointment: Map<number, RegistroServicioRow>;
   createdByMap: Map<string, number>;
-  groomerMap: Map<number, number>;
 }) {
   return args.citas
     .filter((cita) => cita.activo)
@@ -210,7 +198,7 @@ export function buildAppointments(args: {
         id: cita.id,
         branchId: cita.sucursal_id,
         petId: cita.mascota_id,
-        groomerId: cita.peluquero_id ? args.groomerMap.get(cita.peluquero_id) ?? 0 : 0,
+        groomerId: cita.peluquero_id ?? 0,
         serviceIds: [cita.servicio_id],
         scheduledStart: cita.inicio_programado,
         scheduledEnd: cita.fin_programado,
@@ -240,7 +228,39 @@ export function buildAgendaAppointments(rows: CitaAgendaRow[]) {
     }));
 }
 
-export async function buildGroomingRecords(args: {
+export function buildAgendaReferences(rows: CitaAgendaRow[]) {
+  const customers = new Map<number, ReturnType<typeof mapCustomer>>();
+  const pets = new Map<number, ReturnType<typeof mapPet>>();
+
+  rows.forEach((row) => {
+    const customer = row.mascota.cliente;
+    customers.set(customer.id, {
+      id: customer.id,
+      name: customer.nombre,
+      phone: customer.telefono,
+      email: "",
+      whatsappOptIn: false,
+      smsOptIn: false,
+      notes: ""
+    });
+    pets.set(row.mascota.id, {
+      id: row.mascota.id,
+      customerId: customer.id,
+      name: row.mascota.nombre,
+      species: normalizeSpecies(row.mascota.especie),
+      breed: "",
+      size: normalizeSize(row.mascota.tamano.nombre),
+      profilePhotoUrl: undefined,
+      birthdate: undefined,
+      healthNotes: "",
+      behaviorNotes: ""
+    });
+  });
+
+  return { customers: [...customers.values()], pets: [...pets.values()] };
+}
+
+export function buildGroomingRecords(args: {
   registros: RegistroServicioRow[];
   preciosServicios: PrecioServicioRow[];
   serviceById: Map<number, ServicioRow>;
@@ -253,7 +273,7 @@ export async function buildGroomingRecords(args: {
     if (price.activo && !configuredPriceByServiceAndSize.has(key)) configuredPriceByServiceAndSize.set(key, price.precio);
   });
 
-  return Promise.all(args.registros
+  return args.registros
     .filter((registro) => registro.activo)
     .map((registro) => {
       const cita = args.citaById.get(registro.cita_id);
@@ -317,7 +337,7 @@ export async function buildGroomingRecords(args: {
           registro.piojos && "Piojos"
         ].filter((value): value is string => Boolean(value))
       };
-    }));
+    });
 }
 
 

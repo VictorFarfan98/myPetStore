@@ -9,7 +9,7 @@ import { addDays, addMonths, addWeeks, format, getDay, parse, startOfWeek } from
 import { es } from "date-fns/locale/es";
 import { CalendarPlus, ChevronLeft, ChevronRight, LoaderCircle, MapPin, X } from "lucide-react";
 import { getAppointmentDetails } from "../_lib/appointment-details";
-import { todayInGuatemala } from "@/lib/domain/date-time";
+import { calendarDateInGuatemala, todayInGuatemala } from "@/lib/domain/date-time";
 import type { AppData, Appointment } from "@/lib/domain/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -97,8 +97,8 @@ function buildEvent(data: AppData, appointment: Appointment): GroomingCalendarEv
   return {
     id: appointment.id,
     title: `${pet?.name ?? "Mascota no disponible"} · ${groomer?.name ?? "Groomer no asignado"} · ${branch?.name ?? "Sucursal no disponible"} · ${services.map((service) => service.name).join(", ") || "Servicio no disponible"}`,
-    start: new Date(appointment.scheduledStart),
-    end: new Date(appointment.scheduledEnd),
+    start: calendarDateInGuatemala(appointment.scheduledStart),
+    end: calendarDateInGuatemala(appointment.scheduledEnd),
     appointment,
     groomerColor: groomer?.calendarColor
   };
@@ -121,7 +121,7 @@ export function AgendaCalendar({
   const [isRefreshing, startRefreshing] = useTransition();
   const [selectedBranchId, setSelectedBranchId] = useState<number | "all">(initialBranchId ?? "all");
   const [selectedGroomerId, setSelectedGroomerId] = useState<number | "all">("all");
-  const [selectedDate, setSelectedDate] = useState(new Date(`${initialDate}T12:00:00-06:00`));
+  const [selectedDate, setSelectedDate] = useState(new Date(`${initialDate}T12:00:00`));
   const [selectedView, setSelectedView] = useState<View>(initialView);
   const [modalState, setModalState] = useState<{ date: string; time: string; appointment?: Appointment } | null>(null);
 
@@ -204,7 +204,7 @@ export function AgendaCalendar({
                 className="h-10 rounded-none border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
                 variant="ghost"
                 type="button"
-                onClick={() => updateCalendar(new Date(`${todayInGuatemala()}T12:00:00-06:00`))}
+                onClick={() => updateCalendar(new Date(`${todayInGuatemala()}T12:00:00`))}
               >
                 Hoy
               </Button>

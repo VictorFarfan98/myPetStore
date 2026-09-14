@@ -12,4 +12,5 @@ export type PaqueteRow = {
   creado_en: DateString;
   servicios: PaqueteServicioRow[];
   asignaciones: PaqueteAsignacionRow[];
+  asignaciones_total: number;
 };

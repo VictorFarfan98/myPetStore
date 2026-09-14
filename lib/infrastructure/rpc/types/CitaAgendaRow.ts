@@ -7,7 +7,13 @@ export type CitaAgendaRow = {
   estado: string;
   origen: string;
   activo: boolean;
-  mascota: { id: number };
+  mascota: {
+    id: number;
+    nombre: string;
+    especie: string;
+    tamano: { id: number; nombre: string };
+    cliente: { id: number; nombre: string; telefono: string };
+  };
   sucursal: { id: number };
   peluquero: { id: number } | null;
   servicio: { id: number };

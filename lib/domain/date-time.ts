@@ -18,6 +18,29 @@ export function todayInGuatemala() {
   }).format(new Date());
 }
 
+export function dateInGuatemala(value: Date | string) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guatemala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date(value));
+}
+
+export function calendarDateInGuatemala(value: Date | string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guatemala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(value)).map(({ type, value: part }) => [type, part]));
+  return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+}
+
 export function minutesBetween(start?: string, end?: string) {
   if (!start || !end) return null;
   return Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60000);

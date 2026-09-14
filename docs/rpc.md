@@ -1661,13 +1661,13 @@ Comportamiento: Actualiza la definición del paquete y sus servicios para futura
 
 Listar — paquetes_listar
 
-Firma: paquetes_listar()
+Firma: paquetes_listar(p_limite BIGINT DEFAULT 20, p_offset BIGINT DEFAULT 0)
 
 Retorno: JSONB
 
 Acceso: Administrador o propietario; service_role.
 
-Comportamiento: Devuelve los paquetes con sus servicios, clientes asignados, usuario creador y precio histórico de cada asignación.
+Comportamiento: Devuelve un sobre JSONB con los paquetes paginados, el total, límite y desplazamiento. Cada paquete incluye sus servicios, usuario creador y precio histórico de las cinco asignaciones más recientes, además de `asignaciones_total`.
 
 Asignar — paquetes_asignar
 
@@ -1881,7 +1881,7 @@ Retorno: JSONB
 
 Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
-Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal.
+Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal. Devuelve los adicionales necesarios para la hoja, pero las fotos se cargan bajo demanda al abrir un registro.
 
 Listar todos — registros_servicio_listar_todos
 
