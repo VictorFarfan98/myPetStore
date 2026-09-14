@@ -41,8 +41,8 @@ export async function createServicio(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo crear el servicio." };
+  } catch {
+    return { error: "No se pudo crear el servicio." };
   }
 }
 
@@ -54,8 +54,8 @@ export async function updateServicio(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar el servicio." };
+  } catch {
+    return { error: "No se pudo actualizar el servicio." };
   }
 }
 

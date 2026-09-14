@@ -14,9 +14,6 @@ import { sucursalesListar } from "@/lib/rpc/sucursales";
 import { usuariosListar } from "@/lib/rpc/usuarios";
 import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
 
-const STAFF_REFERENCE_LIMIT = 250;
-const ASSIGNMENT_REFERENCE_LIMIT = 1000;
-
 export async function getDashboardData() {
   try {
     const today = todayInGuatemala();
@@ -24,9 +21,9 @@ export async function getDashboardData() {
     const until = new Date(from.getTime() + 24 * 60 * 60 * 1000);
     const [branchesResult, usersResult, groomersResult, assignmentsResult, appointmentsResult, branchReportResult] = await Promise.all([
       sucursalesListar(null, 0),
-      usuariosListar(STAFF_REFERENCE_LIMIT, 0),
-      peluquerosListar(STAFF_REFERENCE_LIMIT, 0),
-      usuariosSucursalesListar(ASSIGNMENT_REFERENCE_LIMIT, 0),
+      usuariosListar(null, 0),
+      peluquerosListar(null, 0),
+      usuariosSucursalesListar(null, 0),
       citasObtenerAgenda({ p_sucursal_id: null, p_fecha_desde: from.toISOString(), p_fecha_hasta: until.toISOString() }),
       reportesSucursalesObtener()
     ]);

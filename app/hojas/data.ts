@@ -31,10 +31,6 @@ import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
 import type { AppData, SystemRole } from "@/lib/domain/types";
 import type { ClienteRow, CitaAgendaRow, CitaRow, MascotaRow, PagoRow, RegistroServicioRow } from "@/lib/infrastructure/rpc/types";
 
-// ponytail: bounded staff lookup; add server-side groomer search if this ceiling is reached.
-const STAFF_REFERENCE_LIMIT = 250;
-const ASSIGNMENT_REFERENCE_LIMIT = 1000;
-
 function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setUTCDate(next.getUTCDate() + days);
@@ -84,7 +80,10 @@ async function loadHistoryAppointments(records: RegistroServicioRow[]) {
     .select("id, mascota_id, sucursal_id, servicio_id, peluquero_id, creada_por_usuario_id, inicio_programado, fin_programado, estado, origen, activo")
     .in("id", records.map((record) => record.cita_id))
     .eq("activo", true);
-  if (result.error) throw new Error(`No se pudieron cargar las citas del historial: ${result.error.message}`);
+  if (result.error) {
+    console.error("Error al cargar las citas del historial", { code: result.error.code });
+    throw new Error("No se pudieron cargar las citas del historial.");
+  }
   return (result.data ?? []) as CitaRow[];
 }
 
@@ -119,9 +118,9 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
   try {
     const [branchesResult, usersResult, groomersResult, assignmentsResult, sizesResult, servicesResult, pricesResult, paymentMethodsResult, appointmentsResult, recordsResult, profileResult, configResult] = await Promise.all([
       sucursalesListar(null, 0),
-      usuariosListar(STAFF_REFERENCE_LIMIT, 0),
-      peluquerosListar(STAFF_REFERENCE_LIMIT, 0),
-      usuariosSucursalesListar(ASSIGNMENT_REFERENCE_LIMIT, 0),
+      usuariosListar(null, 0),
+      peluquerosListar(null, 0),
+      usuariosSucursalesListar(null, 0),
       tamanosListar(null, 0),
       serviciosListar(null, 0),
       preciosServiciosListar(null, 0),
@@ -181,7 +180,10 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
         .select("id, registro_servicio_id, metodo_pago_id, monto")
         .in("registro_servicio_id", recordsRows.map((record) => record.id))
         .eq("activo", true);
-      if (result.error) throw new Error(`No se pudieron cargar los pagos: ${result.error.message}`);
+      if (result.error) {
+        console.error("Error al cargar los pagos del historial", { code: result.error.code });
+        throw new Error("No se pudieron cargar los pagos.");
+      }
       payments = (result.data ?? []) as PagoRow[];
     }
 

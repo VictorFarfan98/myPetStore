@@ -1881,7 +1881,7 @@ Retorno: JSONB
 
 Acceso: Usuario activo con acceso a la sucursal o trabajo asignado; service_role.
 
-Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal. Devuelve los adicionales necesarios para la hoja, pero las fotos se cargan bajo demanda al abrir un registro.
+Comportamiento: Lista únicamente registros activos cuya cita inicia dentro del rango inclusivo al inicio y exclusivo al final. El rango se recibe como `TIMESTAMPTZ` para conservar el manejo explícito de zona horaria; si `p_sucursal_id` no es NULL, filtra por esa sucursal y permite a un groomer consultar una sucursal de apoyo cuando tiene una cita asignada allí. Devuelve los adicionales necesarios para la hoja, pero las fotos se cargan bajo demanda al abrir un registro.
 
 Listar todos — registros_servicio_listar_todos
 

@@ -102,8 +102,8 @@ export async function createCliente(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error) };
     revalidatePath("/clientes");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo crear el cliente." };
+  } catch {
+    return { error: "No se pudo crear el cliente." };
   }
 }
 
@@ -116,8 +116,8 @@ export async function updateCliente(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error) };
     revalidatePath("/clientes");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar el cliente." };
+  } catch {
+    return { error: "No se pudo actualizar el cliente." };
   }
 }
 

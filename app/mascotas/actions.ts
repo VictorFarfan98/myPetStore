@@ -75,8 +75,8 @@ export async function createMascota(formData: FormData) {
     revalidatePath("/clientes");
     return { ok: true };
   } catch (error) {
-    const typed = error as Error & { code?: string };
-    return { error: typed.code === "PC001" ? "Ya existe un cliente con esos datos." : typed.message || "No se pudo crear la mascota." };
+    const duplicate = error && typeof error === "object" && "code" in error && error.code === "PC001";
+    return { error: duplicate ? "Ya existe un cliente con esos datos." : "No se pudo crear la mascota." };
   }
 }
 
@@ -89,8 +89,8 @@ export async function updateMascota(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/mascotas");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar la mascota." };
+  } catch {
+    return { error: "No se pudo actualizar la mascota." };
   }
 }
 

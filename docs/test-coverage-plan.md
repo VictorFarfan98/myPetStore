@@ -125,9 +125,9 @@ Use `setup.sql`, `rpc.sql`, and the ordered migrations as the final authority. T
 
 - An authenticated user can upload only to an allowed service path.
 - An anonymous user cannot upload or read private service objects.
-- The current Storage policy allows any `authenticated` user to read any `services/...` object, including objects for inaccessible records; assert and document this current behavior.
+- The Storage policy restricts reads to `services/...` objects belonging to accessible appointments; assert denial for inaccessible records and access for authorized records.
 - Authorized photo reads return short-lived signed URLs.
-- The application validates image MIME type and the 10 MB limit before upload. Storage itself only checks the `services` prefix, while the photo RPC validates the `services/` path prefix and `ingreso`/`egreso` moment filter.
+- The application validates image MIME type and the 10 MB limit before upload. Storage validates the `services` prefix, appointment access, moment, and bucket MIME/size limits; the photo RPC also validates the `services/` path prefix and `ingreso`/`egreso` moment filter.
 
 ## Test organization
 
@@ -211,7 +211,7 @@ Cover the current appointment-overlap behavior (the RPC accepts overlapping groo
 ```text
 Add integration tests for the private petstore Storage bucket and service-photo workflow.
 
-Verify authenticated upload, anonymous denial, the current broad `services/` read policy across records and branches, signed URL generation, allowed service paths, invalid paths, application-level file-size/type validation, and intake/egress separation. Use local fixtures only. Preserve the existing private-bucket contract and do not expose privileged credentials to client code.
+Verify authenticated upload, anonymous denial, denial for inaccessible `services/` records, authorized reads across branches, signed URL generation, allowed service paths, invalid paths, application-level file-size/type validation, and intake/egress separation. Use local fixtures only. Preserve the existing private-bucket contract and do not expose privileged credentials to client code.
 ```
 
 ### 6. Add CI execution

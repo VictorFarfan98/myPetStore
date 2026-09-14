@@ -5,7 +5,6 @@ import { Pencil } from "lucide-react";
 import type { ClienteRow } from "@/lib/infrastructure/rpc/types/ClienteRow";
 import type { PaqueteRow } from "@/lib/infrastructure/rpc/types/PaqueteRow";
 import type { ServicioRow } from "@/lib/infrastructure/rpc/types/ServicioRow";
-import type { UsuarioRow } from "@/lib/infrastructure/rpc/types/UsuarioRow";
 import { assignPaquete } from "../actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +19,7 @@ function formatDate(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? "No definida" : dateFormatter.format(date);
 }
 
-export function PackageList({ packages, customers, services, users, page, pageSize, total, pending, startTransition, onEdit, onMessage }: { packages: PaqueteRow[]; customers: ClienteRow[]; services: ServicioRow[]; users: UsuarioRow[]; page: number; pageSize: number; total: number; pending: boolean; startTransition: (callback: () => void) => void; onEdit: (pkg: PaqueteRow) => void; onMessage: (message: { text: string; error: boolean } | null) => void }) {
+export function PackageList({ packages, customers, services, users, page, pageSize, total, pending, startTransition, onEdit, onMessage }: { packages: PaqueteRow[]; customers: ClienteRow[]; services: ServicioRow[]; users: { id: string; nombre: string }[]; page: number; pageSize: number; total: number; pending: boolean; startTransition: (callback: () => void) => void; onEdit: (pkg: PaqueteRow) => void; onMessage: (message: { text: string; error: boolean } | null) => void }) {
   const router = useRouter();
   const serviceNames = new Map(services.map((service) => [service.id, service.nombre]));
   const userNames = new Map(users.map((user) => [user.id, user.nombre]));

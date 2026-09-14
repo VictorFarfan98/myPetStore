@@ -54,7 +54,7 @@ export async function createCita(formData: FormData) {
     revalidatePath("/agenda");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof Error && !code(error) ? error.message : errorMessage(code(error)) };
+    return { error: errorMessage(code(error)) };
   }
 }
 
@@ -70,7 +70,7 @@ export async function updateCita(formData: FormData) {
     revalidatePath("/agenda");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof Error && !code(error) ? error.message : errorMessage(code(error)) };
+    return { error: errorMessage(code(error)) };
   }
 }
 

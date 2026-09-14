@@ -335,11 +335,11 @@ COMMIT;
   const otherBranchPayment = await requireData("select other branch payment", otherBranchPaymentResult.data, otherBranchPaymentResult.error);
 
   const storagePaths = [
-    `services/${completedAppointment.id}/ingreso/intake.png`,
-    `services/${completedAppointment.id}/egreso/finish.png`
+    `services/${completedAppointment.id}/ingreso/00000000-0000-4000-8000-000000000201.png`,
+    `services/${completedAppointment.id}/egreso/00000000-0000-4000-8000-000000000202.png`
   ];
   for (const path of storagePaths) {
-    const uploaded = await service.storage.from("petstore").upload(path, new Blob(["integration"], { type: "image/png" }), {
+    const uploaded = await service.storage.from("petstore").upload(path, new ArrayBuffer(11), {
       contentType: "image/png",
       upsert: true
     });

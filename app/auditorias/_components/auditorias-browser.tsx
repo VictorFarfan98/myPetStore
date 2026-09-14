@@ -27,7 +27,7 @@ function valuesCell(value: Record<string, unknown> | null, label: string): React
   return <details className="max-w-xs"><summary className="cursor-pointer font-semibold text-jade">{label}</summary><pre className="mt-2 max-h-48 max-w-[24rem] overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-xs text-slate-600">{jsonText(value)}</pre></details>;
 }
 
-export function AuditoriasBrowser({ rows, users, branches, date, today, query }: { rows: AuditoriaRow[]; users: UsuarioRow[]; branches: SucursalRow[]; date: string; today: string; query: string }) {
+export function AuditoriasBrowser({ rows, users, branches, date, today, query }: { rows: AuditoriaRow[]; users: Pick<UsuarioRow, "id" | "nombre" | "nombre_usuario">[]; branches: Pick<SucursalRow, "id" | "nombre">[]; date: string; today: string; query: string }) {
   const [page, setPage] = useState(1);
   const userById = new Map(users.map((user) => [user.id, user]));
   const branchById = new Map(branches.map((branch) => [branch.id, branch]));

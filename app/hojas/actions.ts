@@ -60,6 +60,6 @@ export async function savePayments(formData: FormData) {
   } catch (error) {
     if (code(error) === "PA001") return { error: "No tienes permiso para modificar los pagos." };
     if (code(error) === "PN001") return { error: "La hoja de servicio no existe." };
-    return { error: code(error) ? "No se pudieron guardar los pagos." : error instanceof Error ? error.message : "No se pudieron guardar los pagos." };
+    return { error: "No se pudieron guardar los pagos." };
   }
 }

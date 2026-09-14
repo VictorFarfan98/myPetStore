@@ -1157,13 +1157,6 @@ BEGIN
     PERFORM petstore_private.requerir_admin_propietario();
     PERFORM petstore_private.establecer_actor();
 
-    IF EXISTS (
-        SELECT 1 FROM public.mascotas m
-        WHERE m.tamano_id = p_id AND m.especie <> p_especie
-    ) THEN
-        RAISE EXCEPTION USING ERRCODE = 'PV001', MESSAGE = 'CLASIFICACION_EN_USO_POR_OTRA_ESPECIE';
-    END IF;
-
     SELECT t.* INTO v_anterior
     FROM public.sucursales t
     WHERE t.id = p_id

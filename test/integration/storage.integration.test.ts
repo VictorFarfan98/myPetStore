@@ -13,8 +13,8 @@ describe("Storage privado y fotos de servicio", () => {
   it("permite cargar a usuarios autenticados y bloquea a anónimos", async () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
-    const path = `services/${current.appointments.completed.id}/ingreso/integration-policy.png`;
-    const file = new Blob(["integration"], { type: "image/png" });
+    const path = `services/${current.appointments.completed.id}/ingreso/00000000-0000-4000-8000-000000000203.png`;
+    const file = new ArrayBuffer(11);
 
     const upload = await client.storage.from("petstore").upload(path, file, { contentType: "image/png", upsert: true });
     expect(upload.error).toBeNull();
@@ -25,7 +25,7 @@ describe("Storage privado y fotos de servicio", () => {
     expect(anonymousRead.error).not.toBeNull();
 
     const anonymousUpload = await anonymous.storage.from("petstore").upload(
-      `services/${current.appointments.completed.id}/ingreso/integration-anonymous.png`,
+      `services/${current.appointments.completed.id}/ingreso/00000000-0000-4000-8000-000000000204.png`,
       file,
       { contentType: "image/png", upsert: true }
     );
@@ -33,16 +33,21 @@ describe("Storage privado y fotos de servicio", () => {
     expect(anonymousUpload.error).not.toBeNull();
   });
 
-  it("mantiene la lectura amplia actual y genera URLs firmadas", async () => {
+  it("restringe la lectura a citas accesibles y genera URLs firmadas", async () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.driver.email, FIXTURE_PASSWORD);
     const path = current.storagePaths[0];
 
-    const read = await client.storage.from("petstore").download(path);
+    const denied = await client.storage.from("petstore").download(path);
+    expect(denied.data).toBeNull();
+    expect(denied.error).not.toBeNull();
+
+    const { client: manager } = await signInLocalUser(current.users.manager.email, FIXTURE_PASSWORD);
+    const read = await manager.storage.from("petstore").download(path);
     expect(read.error).toBeNull();
     expect(read.data).not.toBeNull();
 
-    const signed = await client.storage.from("petstore").createSignedUrl(path, 60);
+    const signed = await manager.storage.from("petstore").createSignedUrl(path, 60);
     expect(signed.error).toBeNull();
     expect(signed.data?.signedUrl).toContain("token=");
   });
@@ -50,7 +55,7 @@ describe("Storage privado y fotos de servicio", () => {
   it("bloquea rutas fuera de services y separa fotos por momento", async () => {
     const current = fixture.current!;
     const { client } = await signInLocalUser(current.users.administrator.email, FIXTURE_PASSWORD);
-    const invalid = await client.storage.from("petstore").upload("pets/integration.png", new Blob(["integration"], { type: "image/png" }), {
+    const invalid = await client.storage.from("petstore").upload("pets/integration.png", new ArrayBuffer(11), {
       contentType: "image/png",
       upsert: true
     });
@@ -99,8 +104,8 @@ describe("Storage privado y fotos de servicio", () => {
     expect(uploaded).toEqual(paths);
 
     await expect(uploadServicePhotos([new File(["text"], "notes.txt", { type: "text/plain" })], 42, "ingreso", storage))
-      .rejects.toThrow("Cada foto debe ser una imagen de máximo 10 MB.");
+      .rejects.toThrow("Cada foto debe ser JPG, PNG o WebP de máximo 10 MB.");
     await expect(uploadServicePhotos([new File([new Uint8Array(10 * 1024 * 1024 + 1)], "large.png", { type: "image/png" })], 42, "egreso", storage))
-      .rejects.toThrow("Cada foto debe ser una imagen de máximo 10 MB.");
+      .rejects.toThrow("Cada foto debe ser JPG, PNG o WebP de máximo 10 MB.");
   });
 });

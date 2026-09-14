@@ -19,6 +19,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
 Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
+En Hojas, un groomer también puede consultar una sucursal distinta cuando tiene trabajo asignado allí; la RPC filtra cada registro por la cita accesible.
 Paquetes usa `paquetes_listar` con paginación; cada paquete incluye solo las cinco asignaciones más recientes y el total de asignaciones.
 
 Las búsquedas de clientes y mascotas usan índices `pg_trgm` parciales sobre registros activos para mantener el rendimiento de `ILIKE` cuando crezca el volumen.
@@ -36,6 +37,12 @@ La migración `supabase/migrations/20260912000000_fix_worker_rpc_security.sql` m
 La migración `supabase/migrations/20260912000100_fix_service_record_rpc_security.sql` permite que las RPC transaccionales de Hojas ejecuten sus escrituras protegidas conservando las validaciones explícitas de usuario, sucursal, rol, pagos y cupones.
 
 La migración `supabase/migrations/20260912000200_allow_cancelled_appointments_with_service_records.sql` permite cancelar o marcar como no asistida una cita sin eliminar ni modificar su registro de servicio asociado.
+
+La migración `supabase/migrations/20260914000002_fix_hojas_range_worker_access.sql` corrige el acceso de groomers a registros asignados fuera de su sucursal principal.
+
+La migración `supabase/migrations/20260914000003_fix_groomer_user_links.sql` evita vínculos duplicados y desvincula automáticamente el groomista cuando un usuario deja de tener el rol `groomer`.
+
+La migración `supabase/migrations/20260915000000_cleanup_legacy_sql_warnings.sql` elimina variables PL/pgSQL no utilizadas sin cambiar los contratos de las RPC.
 
 Los reportes están disponibles para `administrador`, `propietario` y `encargado`. El reemplazo manual de pagos está disponible para esos roles en registros accesibles; en registros completados solo `administrador` y `propietario` pueden modificar la lista. `groomer` y `driver` no pueden registrar pagos manuales, pero sí pueden ejecutar el pago automático de Q0 cuando cumple sus condiciones.
 
@@ -167,7 +174,7 @@ pets/
 signatures/
 services/
 
-`supabase_storage.sql` permite subir y leer fotos bajo `services/` solo cuando el usuario tiene acceso a la sucursal de la cita. La política también valida el momento, el formato de la ruta y el tipo/tamaño configurado en el bucket. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
+`supabase_storage.sql` permite subir y leer fotos bajo `services/` solo cuando el usuario puede acceder a la cita, incluido un groomer con trabajo asignado en otra sucursal. La política también valida el momento, el formato de la ruta y el tipo/tamaño configurado en el bucket. El navegador carga cada foto directamente con la sesión del usuario; el Server Action valida y registra las rutas.
 
 Las fotos de servicio se guardan bajo `services/{cita_id}/{ingreso|egreso}/`. PostgreSQL conserva cada ruta en `registros_servicio_fotos`; el índice `(registro_servicio_id, momento, id)` optimiza las consultas por hoja y por momento. La aplicación no limita la cantidad de fotos, pero valida un máximo de 10 MB por archivo.
 

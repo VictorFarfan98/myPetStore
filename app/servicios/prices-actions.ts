@@ -33,9 +33,9 @@ export async function createPrecioServicio(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
+  } catch {
     console.error("Error al crear precio del servicio");
-    return { error: error instanceof Error ? error.message : "No se pudo crear el precio del servicio." };
+    return { error: "No se pudo crear el precio del servicio." };
   }
 }
 
@@ -45,9 +45,9 @@ export async function updatePrecioServicio(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
+  } catch {
     console.error("Error al actualizar precio del servicio");
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar el precio del servicio." };
+    return { error: "No se pudo actualizar el precio del servicio." };
   }
 }
 
