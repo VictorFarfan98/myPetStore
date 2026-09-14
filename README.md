@@ -28,11 +28,9 @@ From a fresh clone:
 ```bash
 pnpm install
 pnpm db:reset:local
-cp .env.example .env
-supabase status -o env
 ```
 
-Copy the local `PUBLISHABLE_KEY` from the status output into `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env`. Keep the URL as `http://127.0.0.1:54321`. The `.env` file is ignored and must never be committed.
+The reset command recreates `.env` from `.env.example` and fills in the local Supabase URL, publishable key, anon key, and service-role key. The `.env` file is ignored and must never be committed.
 
 Create the local administrator and start the app:
 
