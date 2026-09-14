@@ -21,6 +21,8 @@ Each feature loads its own server-side data through dedicated Supabase RPC calls
 Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
 Paquetes usa `paquetes_listar` con paginación; cada paquete incluye solo las cinco asignaciones más recientes y el total de asignaciones.
 
+Las búsquedas de clientes y mascotas usan índices `pg_trgm` parciales sobre registros activos para mantener el rendimiento de `ILIKE` cuando crezca el volumen.
+
 ## Roles operativos
 
 La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas en progreso sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.

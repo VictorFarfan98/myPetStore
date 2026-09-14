@@ -64,6 +64,9 @@ export function HojasBrowser({
   const router = useRouter();
   const refreshPage = () => startRefresh(() => router.refresh());
   const appointmentDate = (value: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guatemala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+  const petById = useMemo(() => new Map(data.pets.map((pet) => [pet.id, pet])), [data.pets]);
+  const customerById = useMemo(() => new Map(data.customers.map((customer) => [customer.id, customer])), [data.customers]);
+  const groomerById = useMemo(() => new Map(data.users.filter((user) => user.role === "groomer").map((user) => [user.id, user])), [data.users]);
   const recordsByAppointment = useMemo(() => new Map(data.groomingRecords.map((record) => [record.appointmentId, record])), [data.groomingRecords]);
   useEffect(() => {
     const appointmentId = openId ?? completionOpenId;
@@ -88,15 +91,15 @@ export function HojasBrowser({
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return data.appointments.filter((appointment) => {
       const record = recordsByAppointment.get(appointment.id);
-      const pet = data.pets.find((item) => item.id === appointment.petId);
-      const customer = data.customers.find((item) => item.id === pet?.customerId);
+      const pet = petById.get(appointment.petId);
+      const customer = pet ? customerById.get(pet.customerId) : undefined;
       if (view === "today" && appointmentDate(appointment.scheduledStart) !== selectedDate) return false;
       if (view === "history" && !record) return false;
       if (branchId !== "all" && appointment.branchId !== branchId) return false;
       if (status !== "all" && appointment.status !== status) return false;
       return !normalizedQuery || `${pet?.name ?? ""} ${customer?.name ?? ""}`.toLocaleLowerCase().includes(normalizedQuery);
     });
-  }, [branchId, data, query, recordsByAppointment, selectedDate, status, view]);
+  }, [branchId, customerById, data.appointments, petById, query, recordsByAppointment, selectedDate, status, view]);
   const totalPages = Math.max(1, Math.ceil((data.groomingRecordsTotal ?? 0) / historyPageSize));
   const changeView = (nextView: "today" | "history") => {
     setView(nextView);
@@ -145,8 +148,8 @@ export function HojasBrowser({
       const loadedPhotos = record ? photosByRecord[record.id] : undefined;
       const recordWithPhotos = record && loadedPhotos ? { ...record, ...loadedPhotos } : record;
       const photosLoading = Boolean(record && loadingPhotoRecordId === record.id);
-      const pet = data.pets.find((item) => item.id === appointment.petId);
-      const customer = data.customers.find((item) => item.id === pet?.customerId);
+      const pet = petById.get(appointment.petId);
+      const customer = pet ? customerById.get(pet.customerId) : undefined;
       const cancelled = appointment.status === "cancelled";
       const state = cancelled ? hojaState("cancelado") : hojaState(record?.outcome);
       const readyForPayment = Boolean(record?.intakeSignatureImageUrl && record.completionSignatureImageUrl);
@@ -159,7 +162,7 @@ export function HojasBrowser({
         setOpenId(null); setCompletionOpenId(null);
         if (record) setPhotosByRecord((current) => { const next = { ...current }; delete next[record.id]; return next; });
         if (result.completed && data.ratingsEnabled !== false && result.recordId) {
-          setRating({ recordId: result.recordId, groomerName: data.users.find((user) => user.role === "groomer" && user.id === result.groomerId)?.name ?? "el groomer" });
+          setRating({ recordId: result.recordId, groomerName: groomerById.get(result.groomerId ?? 0)?.name ?? "el groomer" });
         } else setSavedMessage("La hoja de servicio se guardó correctamente.");
       };
       return <Card key={appointment.id} className="p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-jade" /><h2 className="text-xl font-semibold text-ink">{pet?.name}</h2></div><p className="mt-1 text-sm text-slate-500">{customer?.name} · {new Date(appointment.scheduledStart).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" })}</p><p className="mt-1 text-sm text-slate-600">{record ? `Hoja #${record.id}` : "Hoja pendiente de ingreso"} <Badge variant="outline" className={`ml-1 border-transparent ${state.className}`}>{cancelled ? state.label : record ? state.label : "Pendiente"}</Badge></p></div><div className="flex flex-wrap gap-2">{canRegisterPayment && <Button className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" onClick={() => { setPaymentOpenId(paymentOpenId === appointment.id ? null : appointment.id); setOpenId(null); setCompletionOpenId(null); }} size="sm" type="button" variant="outline">{paymentOpenId === appointment.id ? "Cerrar pagos" : "Registrar pagos"}</Button>}{editable ? <Button className="border-slate-300 text-slate-700" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setOpenId(openId === appointment.id ? null : appointment.id); setPaymentOpenId(null); setCompletionOpenId(null); }} size="sm" type="button" variant="outline">{openId === appointment.id ? "Cerrar" : record ? "Editar hoja" : "Llenar hoja"}</Button> : <span className={`rounded-lg px-3 py-2 text-sm font-semibold ${state.className}`}>{state.label}</span>}{canComplete && <Button className="border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setCompletionOpenId(completionOpenId === appointment.id ? null : appointment.id); setOpenId(null); setPaymentOpenId(null); }} size="sm" type="button" variant="outline">{completionOpenId === appointment.id ? "Cerrar" : "Completar servicio"}</Button>}{canCancel && <Button className="gap-2 border-amber-200 text-amber-800 hover:bg-amber-50" disabled={actionPending} onClick={() => void cancelAppointment(appointment.id)} size="sm" type="button" variant="outline">{actionPending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{actionPending ? "Procesando..." : "Cancelar cita"}</Button>}</div></div>{canRegisterPayment && paymentOpenId === appointment.id && record && <PaymentEditor data={data} record={record} totalAmount={record.finalAmount} methods={data.paymentMethods ?? []} payments={data.payments ?? []} onClose={() => setPaymentOpenId(null)} onRefresh={refreshPage} />}{openId === appointment.id && editable && <ServiceSheetForm data={data} appointmentId={appointment.id} record={recordWithPhotos} photosLoading={photosLoading} canDelete={!isWorker} onClose={() => setOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}{completionOpenId === appointment.id && canComplete && record && <CompletionForm data={data} appointmentId={appointment.id} record={recordWithPhotos ?? record} photosLoading={photosLoading} onClose={() => setCompletionOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}</Card>;

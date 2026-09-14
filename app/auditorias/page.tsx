@@ -25,7 +25,7 @@ export default async function AuditoriasPage({ searchParams }: { searchParams: P
   const today = todayInGuatemala();
   const date = params.hoy === "1" ? today : validDate(params.fecha) ?? today;
   const query = params.q?.trim().slice(0, 100) ?? "";
-  const [audits, users, branches] = await Promise.all([auditoriasListarPorDia(date), usuariosListarTodos(), sucursalesListarTodos()]);
+  const [audits, users, branches] = await Promise.all([auditoriasListarPorDia(date), usuariosListarTodos(250, 0), sucursalesListarTodos(250, 0)]);
   if (audits.error || !audits.data || users.error || !users.data || branches.error || !branches.data) {
     throw new Error("No se pudieron cargar las auditorías.");
   }

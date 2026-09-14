@@ -18,7 +18,7 @@ export default async function EquipoPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const pageSize = 20;
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-  const [managers, groomers, branches, assignments] = await Promise.all([usuariosListarTodos(pageSize, (page - 1) * pageSize), peluquerosListarTodos(50, 0), sucursalesListarTodos(), usuariosSucursalesListarTodos()]);
+  const [managers, groomers, branches, assignments] = await Promise.all([usuariosListarTodos(pageSize, (page - 1) * pageSize), peluquerosListarTodos(250, 0), sucursalesListarTodos(250, 0), usuariosSucursalesListarTodos(1000, 0)]);
   if (managers.error || !managers.data || groomers.error || !groomers.data || branches.error || !branches.data || assignments.error || !assignments.data) throw new Error("No se pudo cargar el equipo.");
 
   return <PageContainer><PageHeader eyebrow="Administración" title="Equipo" description="Administra usuarios del sistema y groomistas disponibles para la operación." /><EquipoBrowser managers={managers.data.datos} groomers={groomers.data.datos} branches={branches.data.datos} assignments={assignments.data.datos} page={page} pageSize={pageSize} total={managers.data.total} /></PageContainer>;
