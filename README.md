@@ -67,6 +67,12 @@ If you only need to apply pending migrations while preserving local data:
 supabase migration up --local
 ```
 
+Load the catalog and system data from `basic-db-dump.json` into the local database:
+
+```bash
+pnpm db:seed:data
+```
+
 Stop the local Supabase services with `supabase stop`. Supabase Studio is available at `http://127.0.0.1:54323`.
 
 ### Useful commands
@@ -86,6 +92,8 @@ If you use npm with dependencies already installed, the equivalent script comman
 ### Production environment
 
 Production Supabase credentials must be configured in the deployment environment. Do not point a local `.env` at production, commit secrets, or use the local service-role key in browser code.
+
+For local production debugging, copy `.env.production.example` to `.env.production.local`, fill in the production Supabase values, and run `pnpm dev:prod`. The local `.env` remains unchanged; `.env.production.local` is ignored by git.
 
 ## Documentation
 
