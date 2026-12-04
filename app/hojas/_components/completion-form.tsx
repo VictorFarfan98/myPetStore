@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoPreviews } from "./photo-previews";
+import { ServicePhotoInput } from "./service-photo-input";
 import { SignaturePad } from "./signature-pad";
 
 function hasActionError(result: unknown): result is { error: string } {
@@ -89,7 +90,7 @@ export function CompletionForm({ data, appointmentId, record, photosLoading, onC
   }
 
   const fields = [...(record.conditions ?? []), ...(record.parasites ?? [])];
-  return <form className="mt-4 grid gap-4 border-t border-slate-200 pt-4" onSubmit={submit}>
+  return <form className="mt-4 grid gap-4 border-t border-slate-200 pt-4 [&_select]:min-w-0 touch:[&_select]:min-h-11 touch:[&_select]:text-base" onSubmit={submit}>
     <input name="cita_id" type="hidden" value={appointmentId} readOnly /><input name="registro_id" type="hidden" value={record.id} readOnly /><input name="servicio_id" type="hidden" value={serviceId} readOnly /><input name="peluquero_id" type="hidden" value={record.groomerId ?? appointment.groomerId} readOnly /><input name="tamano_id" type="hidden" value={record.sizeId ?? ""} readOnly /><input name="firma_ingreso_url" type="hidden" value={record.intakeSignatureImageUrl ?? ""} readOnly /><input name="observaciones_ingreso" type="hidden" value={appointment.notes} readOnly />
     {fields.map((value) => <input key={value} name={value === "Piel irritada / enrojecida" ? "piel_irritada" : value.toLowerCase().replaceAll(" ", "_")} type="hidden" value="on" readOnly />)}
     <div inert={clientSigning || undefined} className={clientSigning ? "pointer-events-none select-none opacity-60" : undefined}>
@@ -97,7 +98,7 @@ export function CompletionForm({ data, appointmentId, record, photosLoading, onC
       <div className="rounded-lg border border-violet-200 bg-violet-50 p-4"><div className="flex flex-wrap items-end gap-3"><Button className="gap-2 border-violet-300 bg-white text-violet-800 hover:bg-violet-100" disabled={loadingCoupons} onClick={loadCoupons} size="sm" type="button" variant="outline">{loadingCoupons && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{loadingCoupons ? "Consultando..." : "Actualizar cupones"}</Button><Label className="grid min-w-56 flex-1 gap-1 text-sm text-slate-700">Cupón<select value={couponId} disabled={loadingCoupons || coupons.length === 0} onChange={(event) => void selectCoupon(event.target.value)} className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">{loadingCoupons ? "Consultando cupones..." : coupons.length ? "Selecciona un cupón" : "No hay cupones disponibles"}</option>{coupons.map((coupon) => <option key={coupon.id} value={coupon.id}>{coupon.name} · {coupon.type === "porcentaje" ? `${coupon.value}%` : `GTQ ${coupon.value}`}</option>)}</select></Label><Label className="grid gap-1 text-sm text-slate-700">Descuento aplicado<Input type="number" value={discount} readOnly className="bg-white" /></Label></div>{coupons.length === 0 && !loadingCoupons && <p className="mt-2 text-sm text-violet-800" role="status">El cliente no tiene cupones disponibles para este servicio.</p>}{couponId && <p className="mt-2 text-xs text-violet-800">Cupón aplicado a esta hoja.</p>}</div>
       <PhotoPreviews label="Fotos de egreso" urls={record.completionPhotoUrls} loading={photosLoading} />
       <Label className="grid gap-1 text-sm text-slate-700">Notas del servicio<Textarea name="notas_servicio" defaultValue={record.groomerNotes} /></Label>
-      <Label className="grid gap-1 text-sm text-slate-700">Agregar fotos de egreso<input name="fotos_egreso" type="file" accept="image/*" capture="environment" multiple className="focus-ring rounded-lg border border-slate-300 px-3 py-2" /></Label>
+      <ServicePhotoInput moment="egreso" />
       </div>
     </div>
     <div className={clientSigning ? "rounded-lg border border-amber-300 bg-amber-50 p-4" : undefined}><SignaturePad name="firma_entrega_url" label={clientSigning ? "Firma del cliente para confirmar entrega" : "Firma de entrega"} defaultValue={record.completionSignatureImageUrl} onValidityChange={setHasSignature} required={clientSigning} />{clientSigning && <p className="mt-2 text-sm font-semibold text-amber-900" role="status">El formulario está bloqueado. El cliente solo puede firmar y confirmar la entrega.</p>}</div>

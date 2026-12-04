@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 export function SignaturePad({ name, label, defaultValue, required = false, onValidityChange }: { name: string; label: string; defaultValue?: string; required?: boolean; onValidityChange?: (valid: boolean) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [value, setValue] = useState(defaultValue ?? "");
-  const drawing = useRef(false);
+  const stroke = useRef<{ pointerId: number; hasInk: boolean } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -15,6 +15,7 @@ export function SignaturePad({ name, label, defaultValue, required = false, onVa
     const image = new Image();
     image.onload = () => canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
     image.src = defaultValue;
+    return () => { image.onload = null; };
   }, [defaultValue]);
 
   function point(event: React.PointerEvent<HTMLCanvasElement>) {
@@ -24,25 +25,41 @@ export function SignaturePad({ name, label, defaultValue, required = false, onVa
   }
 
   function start(event: React.PointerEvent<HTMLCanvasElement>) {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drawing.current = true;
+    if (stroke.current || !event.isPrimary || event.button !== 0) return;
+    const canvas = event.currentTarget;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    canvas.setPointerCapture(event.pointerId);
+    stroke.current = { pointerId: event.pointerId, hasInk: false };
     const { x, y } = point(event);
-    const context = canvasRef.current!.getContext("2d")!;
-    context.beginPath(); context.moveTo(x, y); context.lineTo(x, y); context.stroke();
-    setValue(canvasRef.current!.toDataURL("image/png"));
-    onValidityChange?.(true);
+    context.lineWidth = 2.5;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.beginPath();
+    context.moveTo(x, y);
   }
 
   function draw(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current) return;
+    if (stroke.current?.pointerId !== event.pointerId) return;
     const { x, y } = point(event);
-    const context = canvasRef.current!.getContext("2d")!;
+    const context = event.currentTarget.getContext("2d")!;
     context.lineTo(x, y); context.stroke();
-    setValue(canvasRef.current!.toDataURL("image/png"));
+    stroke.current.hasInk = true;
+  }
+
+  function finish(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (stroke.current?.pointerId !== event.pointerId) return;
+    const { hasInk } = stroke.current;
+    stroke.current = null;
+    if (hasInk) {
+      setValue(event.currentTarget.toDataURL("image/png"));
+      onValidityChange?.(true);
+    }
   }
 
   function clear() {
     const canvas = canvasRef.current!;
+    stroke.current = null;
     canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height);
     setValue("");
     onValidityChange?.(false);
@@ -50,7 +67,7 @@ export function SignaturePad({ name, label, defaultValue, required = false, onVa
 
   return <div className="grid gap-1 text-sm font-medium text-slate-700">
     <Label htmlFor={name}>{label}</Label>
-    <canvas id={name} ref={canvasRef} width={800} height={240} onPointerDown={start} onPointerMove={draw} onPointerUp={() => { drawing.current = false; setValue(canvasRef.current?.toDataURL("image/png") ?? ""); }} onPointerCancel={() => { drawing.current = false; }} className="h-32 w-full touch-none rounded-lg border border-slate-300 bg-white" aria-label={label} />
+    <canvas id={name} ref={canvasRef} width={800} height={240} onPointerDown={start} onPointerMove={draw} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} className="h-32 w-full touch-none rounded-lg border border-slate-300 bg-white touch:h-44" aria-label={label} />
     <input name={name} type="hidden" value={value} required={required} readOnly />
     <Button type="button" onClick={clear} className="h-auto w-fit p-0 text-xs font-semibold text-slate-600" variant="link">Limpiar firma</Button>
   </div>;

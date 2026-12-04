@@ -6,7 +6,7 @@ export function Command({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function CommandInput({ className, ...props }: ComponentProps<"input">) {
-  return <input autoComplete="off" className={cn("flex h-10 w-full border-b border-slate-200 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-500", className)} {...props} />;
+  return <input autoComplete="off" className={cn("flex h-10 w-full border-b border-slate-200 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-500 touch:min-h-11 touch:text-base", className)} {...props} />;
 }
 
 export function CommandList({ className, ...props }: ComponentProps<"div">) {
@@ -24,7 +24,7 @@ export function CommandGroup({ className, ...props }: ComponentProps<"div">) {
 export function CommandItem({ className, onSelect, ...props }: ComponentProps<"div"> & { onSelect?: () => void }) {
   return (
     <div
-      className={cn("relative flex cursor-default select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-cloud focus:bg-cloud", className)}
+      className={cn("relative flex cursor-default select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-cloud focus:bg-cloud touch:min-h-11", className)}
       onClick={onSelect}
       onMouseDown={(event) => event.preventDefault()}
       role="option"
