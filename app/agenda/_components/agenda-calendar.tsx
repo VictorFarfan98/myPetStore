@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar as BigCalendar, dateFnsLocalizer } from "react-big-calendar";
 import type { EventPropGetter, SlotInfo, View } from "react-big-calendar";
@@ -31,9 +31,25 @@ const viewLabels: Record<View, string> = {
   month: "Mes",
   week: "Semana",
   work_week: "Semana laboral",
-  day: "Dia",
+  day: "Día",
   agenda: "Lista"
 };
+
+const desktopQuery = "(min-width: 1280px) and (pointer: fine)";
+
+function subscribeToDesktopLayout(onChange: () => void) {
+  const media = window.matchMedia?.(desktopQuery);
+  media?.addEventListener("change", onChange);
+  return () => media?.removeEventListener("change", onChange);
+}
+
+function isDesktopLayout() {
+  return window.matchMedia?.(desktopQuery).matches ?? true;
+}
+
+function initialDesktopLayout() {
+  return true;
+}
 
 function dateForInput(date: Date) {
   return format(date, "yyyy-MM-dd");
@@ -107,7 +123,7 @@ function buildEvent(data: AppData, appointment: Appointment): GroomingCalendarEv
 export function AgendaCalendar({
   data,
   initialDate = todayInGuatemala(),
-  initialView = "week",
+  initialView,
   initialBranchId = null
 }: {
   data: AppData;
@@ -118,16 +134,25 @@ export function AgendaCalendar({
   const router = useRouter();
   const isWorker = data.currentUserRole === "groomer" || data.currentUserRole === "driver";
   const isGroomer = data.currentUserRole === "groomer";
+  const desktopLayout = useSyncExternalStore(subscribeToDesktopLayout, isDesktopLayout, initialDesktopLayout);
   const [isRefreshing, startRefreshing] = useTransition();
   const [selectedBranchId, setSelectedBranchId] = useState<number | "all">(initialBranchId ?? "all");
   const [selectedGroomerId, setSelectedGroomerId] = useState<number | "all">("all");
   const [selectedDate, setSelectedDate] = useState(new Date(`${initialDate}T12:00:00`));
-  const [selectedView, setSelectedView] = useState<View>(initialView);
+  const [requestedView, setRequestedView] = useState<View>();
+  const selectedView = requestedView ?? initialView ?? (desktopLayout ? "week" : "day");
   const [modalState, setModalState] = useState<{ date: string; time: string; appointment?: Appointment } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const modalOpen = Boolean(modalState) && !isWorker;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (modalOpen && dialog && !dialog.open) dialog.showModal();
+  }, [modalOpen]);
 
   const updateCalendar = (date: Date, view = selectedView, branchId = selectedBranchId) => {
     setSelectedDate(date);
-    setSelectedView(view);
+    setRequestedView(view);
     setSelectedBranchId(branchId);
     const params = new URLSearchParams({ date: dateForInput(date), view });
     if (branchId !== "all") params.set("branch", String(branchId));
@@ -161,7 +186,7 @@ export function AgendaCalendar({
   };
 
   return (
-    <section className="flex h-screen flex-col overflow-hidden bg-cloud">
+    <section className="flex h-[calc(100dvh-3.5rem)] min-h-[26rem] flex-col bg-cloud desktop:h-dvh">
       <header className="border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -178,12 +203,13 @@ export function AgendaCalendar({
               {(["day", "week", "month"] as View[]).map((view) => (
                 <Button
                   key={view}
-                  className={`h-auto rounded-md px-3 py-1.5 text-sm font-semibold transition ${
+                  aria-pressed={selectedView === view}
+                  className={`min-h-11 rounded-md px-3 text-sm font-semibold transition ${
                     selectedView === view ? "" : "text-slate-600 hover:bg-cloud"
                   }`}
                   variant={selectedView === view ? "secondary" : "ghost"}
                   type="button"
-                onClick={() => updateCalendar(selectedDate, view)}
+                  onClick={() => updateCalendar(selectedDate, view)}
                 >
                   {viewLabels[view]}
                 </Button>
@@ -201,7 +227,7 @@ export function AgendaCalendar({
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
-                className="h-10 rounded-none border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
+                className="min-h-11 rounded-none border-x border-slate-300 px-3 text-sm font-semibold text-slate-600 hover:bg-cloud"
                 variant="ghost"
                 type="button"
                 onClick={() => updateCalendar(new Date(`${todayInGuatemala()}T12:00:00`))}
@@ -220,7 +246,8 @@ export function AgendaCalendar({
               </Button>
             </div>
             <select
-              className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              aria-label="Sucursal"
+              className="focus-ring min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base desktop:text-sm"
               value={selectedBranchId}
               onChange={(event) => {
                 const branchId = event.target.value === "all" ? "all" : Number(event.target.value);
@@ -236,7 +263,8 @@ export function AgendaCalendar({
               ))}
             </select>
             <select
-              className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              aria-label="Groomer"
+              className="focus-ring min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base desktop:text-sm"
               value={selectedGroomerId}
               onChange={(event) => setSelectedGroomerId(event.target.value === "all" ? "all" : Number(event.target.value))}
             >
@@ -248,13 +276,14 @@ export function AgendaCalendar({
               ))}
             </select>
             <Input
-              className="w-auto text-sm"
+              aria-label="Fecha del calendario"
+              className="min-h-11 w-auto max-w-full text-base desktop:text-sm"
               type="date"
               value={dateForInput(selectedDate)}
               onChange={(event) => updateCalendar(new Date(`${event.target.value}T12:00:00-06:00`))}
             />
             {!isWorker && <Button
-              className="text-sm shadow-panel"
+              className="min-h-11 text-sm shadow-panel"
               variant="secondary"
               type="button"
               onClick={() => openAppointmentModal(atHour(selectedDate, 9))}
@@ -267,50 +296,52 @@ export function AgendaCalendar({
       </header>
 
       <div className="min-h-0 flex-1 p-3">
-        <Card className="relative h-full p-3" aria-busy={isRefreshing}>
+        <Card className="relative flex h-full flex-col p-3" aria-busy={isRefreshing}>
           <div className="mb-3 text-center text-sm font-bold capitalize text-ink">
             {calendarTitle(selectedDate, selectedView)}
           </div>
-          <BigCalendar<GroomingCalendarEvent>
-            culture="es-GT"
-            date={selectedDate}
-            dayLayoutAlgorithm="no-overlap"
-            endAccessor="end"
-            eventPropGetter={calendarEventStyle}
-            events={events}
-            localizer={localizer}
-            max={atHour(selectedDate, 18)}
-            messages={{
-              allDay: "Todo el dia",
-              date: "Fecha",
-              day: "Dia",
-              event: "Cita",
-              month: "Mes",
-              next: "Siguiente",
-              noEventsInRange: "No hay citas en este rango.",
-              previous: "Anterior",
-              showMore: (total) => `+${total} mas`,
-              time: "Hora",
-              today: "Hoy",
-              tomorrow: "Manana",
-              week: "Semana",
-              yesterday: "Ayer"
-            }}
-            min={atHour(selectedDate, 8)}
-            onNavigate={(date) => updateCalendar(date)}
-            onSelectEvent={(event) => { if (!isWorker) openAppointmentModal(event.start, event.appointment); }}
-            onSelectSlot={(slotInfo: SlotInfo) => { if (!isWorker) openAppointmentModal(slotInfo.start); }}
-            onView={(view) => updateCalendar(selectedDate, view)}
-            popup
-            selectable={!isWorker}
-            startAccessor="start"
-            step={30}
-            timeslots={2}
-            titleAccessor="title"
-            toolbar={false}
-            view={selectedView}
-            views={["day", "week", "month"]}
-          />
+          <div className={`min-h-0 flex-1 overflow-x-auto ${selectedView === "day" ? "" : "[&>.rbc-calendar]:min-w-[40rem]"}`}>
+            <BigCalendar<GroomingCalendarEvent>
+              culture="es-GT"
+              date={selectedDate}
+              dayLayoutAlgorithm="no-overlap"
+              endAccessor="end"
+              eventPropGetter={calendarEventStyle}
+              events={events}
+              localizer={localizer}
+              max={atHour(selectedDate, 18)}
+              messages={{
+                allDay: "Todo el día",
+                date: "Fecha",
+                day: "Día",
+                event: "Cita",
+                month: "Mes",
+                next: "Siguiente",
+                noEventsInRange: "No hay citas en este rango.",
+                previous: "Anterior",
+                showMore: (total) => `+${total} más`,
+                time: "Hora",
+                today: "Hoy",
+                tomorrow: "Mañana",
+                week: "Semana",
+                yesterday: "Ayer"
+              }}
+              min={atHour(selectedDate, 8)}
+              onNavigate={(date) => updateCalendar(date)}
+              onSelectEvent={(event) => { if (!isWorker) openAppointmentModal(event.start, event.appointment); }}
+              onSelectSlot={(slotInfo: SlotInfo) => { if (!isWorker) openAppointmentModal(slotInfo.start); }}
+              onView={(view) => updateCalendar(selectedDate, view)}
+              popup
+              selectable={!isWorker}
+              startAccessor="start"
+              step={30}
+              timeslots={2}
+              titleAccessor="title"
+              toolbar={false}
+              view={selectedView}
+              views={["day", "week", "month"]}
+            />
+          </div>
           {isRefreshing && (
             <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/60">
               <div className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-ink shadow-panel" role="status" aria-live="polite">
@@ -322,40 +353,43 @@ export function AgendaCalendar({
         </Card>
       </div>
 
-      {modalState && !isWorker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-lg bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-jade">{modalState.appointment ? "Editar cita" : "Nueva cita"}</p>
-                <h2 className="text-xl font-semibold text-ink">
-                  {modalState.date} · {modalState.time}
-                </h2>
-              </div>
-              <Button
-                className="text-slate-500 hover:bg-cloud hover:text-ink"
-                size="icon"
-                variant="ghost"
-                type="button"
-                onClick={() => setModalState(null)}
-                aria-label="Cerrar modal"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </Button>
+      {modalState && modalOpen && (
+        <dialog
+          ref={dialogRef}
+          aria-labelledby="appointment-dialog-title"
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-auto overscroll-contain rounded-lg bg-white p-5 shadow-2xl backdrop:bg-ink/60"
+          onClose={() => setModalState(null)}
+        >
+          <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <p id="appointment-dialog-title" className="text-xs font-semibold uppercase tracking-wide text-jade">{modalState.appointment ? "Editar cita" : "Nueva cita"}</p>
+              <h2 className="text-xl font-semibold text-ink">
+                {modalState.date} · {modalState.time}
+              </h2>
             </div>
-            <ScheduleForm
-              key={`${modalState.date}-${modalState.time}`}
-              data={data}
-              initialDate={modalState.date}
-              initialTime={modalState.time}
-              appointment={modalState.appointment}
-              onSaved={() => {
-                setModalState(null);
-                startRefreshing(() => router.refresh());
-              }}
-            />
+            <Button
+              className="min-h-11 min-w-11 text-slate-500 hover:bg-cloud hover:text-ink"
+              size="icon"
+              variant="ghost"
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Cerrar modal"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </Button>
           </div>
-        </div>
+          <ScheduleForm
+            key={`${modalState.date}-${modalState.time}`}
+            data={data}
+            initialDate={modalState.date}
+            initialTime={modalState.time}
+            appointment={modalState.appointment}
+            onSaved={() => {
+              dialogRef.current?.close();
+              startRefreshing(() => router.refresh());
+            }}
+          />
+        </dialog>
       )}
     </section>
   );

@@ -14,7 +14,7 @@ const buttonSizeClasses = {
   default: "h-10 px-4 py-2",
   sm: "h-9 rounded-md px-3",
   lg: "h-11 rounded-md px-8",
-  icon: "h-10 w-10"
+  icon: "h-10 w-10 touch:min-w-11"
 } as const;
 
 export const Button = forwardRef<HTMLButtonElement, ComponentProps<"button"> & {
@@ -25,7 +25,7 @@ export const Button = forwardRef<HTMLButtonElement, ComponentProps<"button"> & {
     <button
       ref={ref}
       className={cn(
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 inline-flex touch:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors",
         buttonVariantClasses[variant],
         buttonSizeClasses[size],
         className

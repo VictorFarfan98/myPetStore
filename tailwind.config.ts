@@ -7,6 +7,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        desktop: { raw: "(min-width: 1280px) and (pointer: fine)" },
+        touch: { raw: "(pointer: coarse)" }
+      },
       colors: {
         brand: {
           white: "#FFFFFF",

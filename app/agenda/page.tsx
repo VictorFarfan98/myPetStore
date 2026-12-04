@@ -8,12 +8,13 @@ export const dynamic = "force-dynamic";
 export default async function AgendaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const initialDate = normalizeAgendaDate(params.date);
-  const initialView = params.view === "day" || params.view === "week" || params.view === "month" ? params.view : "week";
+  const initialView = params.view === "day" || params.view === "week" || params.view === "month" ? params.view : undefined;
   const branch = typeof params.branch === "string" ? Number(params.branch) : NaN;
   const initialBranchId = Number.isInteger(branch) && branch > 0 ? branch : null;
-  const data = await getAgendaData({ date: initialDate, view: initialView, branchId: initialBranchId });
+  // The week includes the selected day, so either layout can render the initial data.
+  const data = await getAgendaData({ date: initialDate, view: initialView ?? "week", branchId: initialBranchId });
 
   return (
-    <AgendaCalendar key={`${initialDate}-${initialView}-${initialBranchId ?? "all"}`} data={data} initialDate={initialDate} initialView={initialView} initialBranchId={initialBranchId} />
+    <AgendaCalendar key={`${initialDate}-${initialView ?? "auto"}-${initialBranchId ?? "all"}`} data={data} initialDate={initialDate} initialView={initialView} initialBranchId={initialBranchId} />
   );
 }
