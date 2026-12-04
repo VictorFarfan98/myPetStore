@@ -19,14 +19,14 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 Each feature loads its own server-side data through dedicated Supabase RPC calls. Dashboard, Agenda and Hojas no longer share a monolithic data loader.
 
 Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
-En Hojas, un groomer también puede consultar una sucursal distinta cuando tiene trabajo asignado allí; la RPC filtra cada registro por la cita accesible.
+Hojas and Agenda use the branch access configured in Equipo, including when a groomer covers another branch.
 Paquetes usa `paquetes_listar` con paginación; cada paquete incluye solo las cinco asignaciones más recientes y el total de asignaciones.
 
 Las búsquedas de clientes y mascotas usan índices `pg_trgm` parciales sobre registros activos para mantener el rendimiento de `ILIKE` cuando crezca el volumen.
 
 ## Roles operativos
 
-La migración `supabase/migrations/20260831000700_add_worker_roles_and_access.sql` agrega los roles `groomer` y `driver`. Ambos se asignan a una sola sucursal, pueden consultar y editar Hojas en progreso sin registrar pagos, y tienen Agenda de solo lectura. El groomer ve sus Hojas y citas asignadas, incluso cuando presta apoyo en otra sucursal; el driver ve todas las Hojas y citas de su sucursal.
+The role migration `supabase/migrations/20261204000000_align_operational_role_permissions.sql` gives `groomer`, `driver`, and `encargado` the same access to the dashboard, appointments, customers, pets, service sheets, email history, and payment validation. Equipo can grant these roles access to assigned branches or all branches. The migration preserves existing branch assignments.
 
 La migración `supabase/migrations/20260901000000_fix_user_profile_creation_permissions.sql` corrige la validación del UUID de Auth al crear perfiles desde Equipo sin exponer permisos sobre `auth.users`.
 
@@ -44,7 +44,7 @@ La migración `supabase/migrations/20260914000003_fix_groomer_user_links.sql` ev
 
 La migración `supabase/migrations/20260915000000_cleanup_legacy_sql_warnings.sql` elimina variables PL/pgSQL no utilizadas sin cambiar los contratos de las RPC.
 
-Los reportes están disponibles para `administrador`, `propietario` y `encargado`. El reemplazo manual de pagos está disponible para esos roles en registros accesibles; en registros completados solo `administrador` y `propietario` pueden modificar la lista. `groomer` y `driver` no pueden registrar pagos manuales, pero sí pueden ejecutar el pago automático de Q0 cuando cumple sus condiciones.
+Reports remain available to `administrador`, `propietario`, and `encargado`. Operational roles can record and validate payments on in-progress service sheets in accessible branches. Only `administrador` and `propietario` can replace payments on completed sheets.
 
 Para incorporar una persona: crea primero su usuario en Supabase Auth, copia el UUID y usa Equipo para crear el perfil, asignar la sucursal y, para un groomer, vincular el registro de groomista existente.
 

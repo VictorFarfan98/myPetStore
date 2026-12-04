@@ -65,7 +65,6 @@ import { ServiceSheetForm } from "./hojas/_components/service-sheet-form";
 function makeData(role: AppData["currentUserRole"] = "administrador", appointments: AppData["appointments"] = []): AppData {
   return {
     currentUserRole: role,
-    currentGroomerId: 2,
     branches: [
       { id: 1, name: "Zona 10", address: "Guatemala", phone: "+50220000001", active: true },
       { id: 2, name: "Zona 15", address: "Guatemala", phone: "+50220000002", active: true }
@@ -184,14 +183,14 @@ describe("flujos de agenda", () => {
   });
 });
 
-describe("agenda de solo lectura", () => {
-  it("oculta la creación y desactiva la selección para un groomer", () => {
+describe("agenda operativa", () => {
+  it("permite agendar y seleccionar citas de la sucursal para un groomer", () => {
     const ownAppointment = appointment({ id: 11, groomerId: 2 });
     const otherAppointment = appointment({ id: 12, petId: 8, groomerId: 3 });
     render(<AgendaCalendar data={makeData("groomer", [ownAppointment, otherAppointment])} />);
 
-    expect(screen.queryByRole("button", { name: "Agendar cita" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("calendar")).toHaveAttribute("data-selectable", "false");
+    expect(screen.getByRole("button", { name: "Agendar cita" })).toBeInTheDocument();
+    expect(screen.getByTestId("calendar")).toHaveAttribute("data-selectable", "true");
     expect(screen.getByText(/Firulais/)).toBeInTheDocument();
     expect(within(screen.getByTestId("calendar")).getByText(/Ana Groomer/)).toBeInTheDocument();
   });

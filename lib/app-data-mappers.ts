@@ -155,7 +155,7 @@ export function buildUsers(args: {
         phone: user.telefono ?? "",
         role: normalizeRole(user.rol),
         branchIds:
-          user.rol === "administrador" || user.rol === "propietario"
+          user.rol === "administrador" || user.rol === "propietario" || user.alcance_acceso === "todas_las_sucursales"
             ? args.activeBranchIds
             : employeeBranchMap.get(args.employeeIdMap.get(user.id) ?? id) ?? [],
         active: user.activo,

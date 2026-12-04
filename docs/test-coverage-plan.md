@@ -73,16 +73,16 @@ Each row should have at least one allow and one deny assertion where applicable.
 
 | Area | Administrator / propietario | Encargado | Groomer | Driver |
 | --- | --- | --- | --- | --- |
-| Global catalog reads | Allow | Allow | Verify documented scope | Verify documented scope |
+| Global catalog reads | Allow | Allow | Allow | Allow |
 | Global catalog changes | Allow | Deny unless documented | Deny | Deny |
-| Branch A records | Allow | Allow for assigned branch | Allow for assigned/assigned-work records | Allow for assigned branch |
-| Branch B records | Allow | Deny when unassigned | Deny when unassigned | Allow only when assigned |
-| Payments (read / manual write) | Allow | Allow | Read assigned work; manual deny | Read assigned branch; manual deny |
+| Branch A records | Allow | Allow when in scope | Allow when in scope | Allow when in scope |
+| Branch B records | Allow | Allow when in scope | Allow when in scope | Allow when in scope |
+| Payments (read / manual write) | Allow | Read within scope and write in progress | Read within scope and write in progress | Read within scope and write in progress |
 | Reports | Allow | Allow | Deny | Deny |
 | Audit records | Global visibility | Assigned-branch visibility | Verify documented scope | Verify documented scope |
 | User and branch administration | Allow | Deny | Deny | Deny |
 
-Use `setup.sql`, `rpc.sql`, and the ordered migrations as the final authority. The current worker-role migration allows `encargado` to query reports and replace payments on accessible in-progress records. `groomer` and `driver` cannot replace manual payments, but can use the automatic Q0 payment flow when its conditions are satisfied.
+Use `setup.sql`, `rpc.sql`, and the ordered migrations as the final authority. The operational roles can replace manual payments on accessible in-progress records and use the automatic Q0 flow when its conditions are satisfied. `encargado` can also query reports.
 
 ## Priority integration tests
 

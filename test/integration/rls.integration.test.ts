@@ -24,12 +24,6 @@ async function expectDenied(client: Awaited<ReturnType<typeof signInLocalUser>>[
   expect(error?.message).toBe(message);
 }
 
-async function expectErrorCode(client: Awaited<ReturnType<typeof signInLocalUser>>["client"], functionName: string, args: Record<string, unknown>, code: string) {
-  const { data, error } = await client.rpc(functionName, args);
-  expect(data).toBeNull();
-  expect(error?.code).toBe(code);
-}
-
 function ids(data: unknown) {
   const rows = Array.isArray(data) ? data : ((data as { datos?: unknown })?.datos ?? []);
   return Array.isArray(rows) ? rows.map((row) => Number((row as { id?: number; sucursal_id?: number }).id ?? (row as { sucursal_id?: number }).sucursal_id)) : [];
@@ -195,7 +189,8 @@ describe("autenticación y permisos RPC con RLS local", () => {
 
     const groomerPayments = await groomer.client.rpc("pagos_listar", { p_limite: null, p_offset: 0 });
     expect(groomerPayments.error).toBeNull();
-    expect(ids(groomerPayments.data)).toContain(current.payments.crossBranch.id);
+    expect(ids(groomerPayments.data)).toContain(current.payments.completed.id);
+    expect(ids(groomerPayments.data)).not.toContain(current.payments.crossBranch.id);
     expect(ids(groomerPayments.data)).not.toContain(current.payments.otherBranch.id);
 
     const driverPayments = await driver.client.rpc("pagos_listar", { p_limite: null, p_offset: 0 });
@@ -230,31 +225,32 @@ describe("autenticación y permisos RPC con RLS local", () => {
       "REGISTRO_NO_ENCONTRADO"
     );
 
-    for (const session of [groomer, driver]) {
+    for (const [session, branch, otherBranch, record] of [
+      [groomer, current.branches.a, current.branches.b, current.records.inProgress],
+      [driver, current.branches.b, current.branches.a, current.records.crossBranch]
+    ] as const) {
+      const appointment = {
+        p_mascota_id: current.pet.id,
+        p_sucursal_id: branch.id,
+        p_peluquero_id: current.groomer.id,
+        p_servicio_id: current.services.primary.id,
+        p_inicio_programado: session === groomer ? "2031-01-13T15:00:00-06:00" : "2031-01-14T15:00:00-06:00",
+        p_origen: "presencial"
+      };
+      const created = await session.client.rpc("citas_insertar", appointment);
+      expect(created.error).toBeNull();
       await expectDenied(
         session.client,
         "citas_insertar",
-        {
-          p_mascota_id: current.pet.id,
-          p_sucursal_id: session === driver ? current.branches.b.id : current.branches.a.id,
-          p_peluquero_id: current.groomer.id,
-          p_servicio_id: current.services.primary.id,
-          p_inicio_programado: "2031-01-13T15:00:00-06:00",
-          p_origen: "presencial"
-        },
+        { ...appointment, p_sucursal_id: otherBranch.id },
         "PA001",
-        "ROL_NO_AUTORIZADO"
+        "SUCURSAL_NO_AUTORIZADA"
       );
-      await expectErrorCode(
-        session.client,
-        "pagos_reemplazar_lista",
-        {
-          p_registro_servicio_id: current.records.crossBranch.id,
-          p_pagos: [{ metodo_pago_id: current.payments.crossBranch.metodo_pago_id, monto: 1 }],
-          p_motivo: null
-        },
-        "42501"
-      );
+      const replacement = await session.client.rpc("pagos_reemplazar_lista", {
+        p_registro_servicio_id: record.id,
+        p_pagos: [{ metodo_pago_id: current.payments.completed.metodo_pago_id, monto: 1 }]
+      });
+      expect(replacement.error).toBeNull();
       await expectDenied(session.client, "reportes_sucursales_obtener", {}, "PA001", "REPORTES_NO_AUTORIZADOS");
     }
 
@@ -267,14 +263,17 @@ describe("autenticación y permisos RPC con RLS local", () => {
     );
   });
 
-  it("permite apoyo del groomer en otra sucursal solo para trabajo asignado", async () => {
+  it("requiere acceso a la sucursal aunque el groomer esté asignado a la cita", async () => {
     const current = fixture.current!;
     const { client } = await signIn("groomer");
 
-    const agenda = await client.rpc("citas_obtener_agenda", { p_sucursal_id: current.branches.b.id, ...range });
-    expect(agenda.error).toBeNull();
-    expect(ids(agenda.data)).toContain(current.appointments.crossBranch.id);
-    expect(ids(agenda.data)).not.toContain(current.appointments.otherBranch.id);
+    await expectDenied(
+      client,
+      "citas_obtener_agenda",
+      { p_sucursal_id: current.branches.b.id, ...range },
+      "PA001",
+      "SUCURSAL_NO_AUTORIZADA"
+    );
 
     const records = await client.rpc("registros_servicio_listar", {
       p_limite: null,
@@ -282,7 +281,7 @@ describe("autenticación y permisos RPC con RLS local", () => {
       p_sucursal_id: current.branches.b.id
     });
     expect(records.error).toBeNull();
-    expect(ids(records.data)).toContain(current.records.crossBranch.id);
+    expect(ids(records.data)).not.toContain(current.records.crossBranch.id);
     expect(ids(records.data)).not.toContain(current.records.otherBranch.id);
 
     await expectDenied(
