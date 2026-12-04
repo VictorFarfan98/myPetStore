@@ -1,6 +1,12 @@
 import { createUserSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { StorageProvider } from "./storage/types/StorageProvider";
 
+export const servicePhotoTypes = ["image/jpeg", "image/png", "image/webp"];
+
+export function isServicePhoto(file: File) {
+  return servicePhotoTypes.includes(file.type) && file.size > 0 && file.size <= 10 * 1024 * 1024;
+}
+
 function createSupabaseStorageProvider(): StorageProvider {
   const supabase = createUserSupabaseBrowserClient();
   return {
@@ -18,7 +24,7 @@ export async function uploadServicePhotos(
   storage: StorageProvider = createSupabaseStorageProvider()
 ) {
   for (const file of files) {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error("Cada foto debe ser JPG, PNG o WebP de máximo 10 MB.");
+    if (!isServicePhoto(file)) throw new Error("Cada foto debe ser JPG, PNG o WebP de máximo 10 MB.");
   }
   const paths: string[] = [];
   for (const file of files) {

@@ -22,7 +22,10 @@ vi.mock("./agenda/actions", () => ({
 }));
 vi.mock("./hojas/service-record-actions", () => ({ deleteHoja: mocks.deleteHoja, saveHoja: mocks.saveHoja }));
 vi.mock("./hojas/actions", () => ({ getCouponName: mocks.getCouponName, savePayments: mocks.savePayments }));
-vi.mock("@/lib/infrastructure/storage", () => ({ uploadServicePhotos: mocks.uploadServicePhotos }));
+vi.mock("@/lib/infrastructure/storage", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/infrastructure/storage")>(),
+  uploadServicePhotos: mocks.uploadServicePhotos
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 vi.mock("react-big-calendar", () => {
   const Calendar = (props: Record<string, unknown>) => {
@@ -197,24 +200,37 @@ describe("agenda operativa", () => {
 });
 
 describe("hoja de servicio", () => {
-  it("guarda la hoja después de cargar la foto y envía sus valores", async () => {
+  it("previsualiza fotos de varias selecciones y guarda las que quedan", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
     const onRefresh = vi.fn();
-    const photo = new window.File(["photo"], "entrada.png", { type: "image/png" });
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn()
+        .mockReturnValueOnce("blob:frente")
+        .mockReturnValueOnce("blob:descartada")
+        .mockReturnValueOnce("blob:perfil");
+      static revokeObjectURL = vi.fn();
+    });
+    const front = new window.File(["photo"], "frente.png", { type: "image/png" });
+    const discarded = new window.File(["photo"], "descartada.png", { type: "image/png" });
+    const side = new window.File(["photo"], "perfil.png", { type: "image/png" });
+    const paths = ["services/11/ingreso/frente.png", "services/11/ingreso/perfil.png"];
+    mocks.uploadServicePhotos.mockResolvedValueOnce(paths);
     render(<ServiceSheetForm data={makeData("administrador", [appointment()])} appointmentId={11} record={record({ intakeSignatureImageUrl: "firma-ingreso" })} canDelete={false} onClose={vi.fn()} onSaved={onSaved} onRefresh={onRefresh} />);
 
     const intakeNotes = screen.getByLabelText("Observaciones de ingreso");
     await user.clear(intakeNotes);
     await user.type(intakeNotes, "Usar shampoo suave");
-    const photoInput = screen.getByLabelText("Agregar fotos de ingreso");
-    await user.upload(photoInput, photo);
-    expect(photoInput).toHaveProperty("files");
-    expect((photoInput as HTMLInputElement).files).toHaveLength(1);
+    await user.upload(screen.getByLabelText("Agregar fotos de ingreso"), [front, discarded]);
+    await user.upload(screen.getByLabelText("Tomar foto de ingreso"), side);
+    const previews = within(screen.getByRole("region", { name: "Fotos por guardar" }));
+    expect(previews.getAllByRole("img")).toHaveLength(3);
+    await user.click(previews.getByRole("button", { name: "Quitar foto 2" }));
+    expect(previews.getAllByRole("img")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() => expect(mocks.saveHoja).toHaveBeenCalledOnce());
-    expect(mocks.uploadServicePhotos).toHaveBeenCalledWith([], 11, "ingreso");
+    expect(mocks.uploadServicePhotos).toHaveBeenCalledWith([front, side], 11, "ingreso");
     const submitted = mocks.saveHoja.mock.calls[0][0] as FormData;
     expect(Object.fromEntries(submitted.entries())).toEqual(expect.objectContaining({
       cita_id: "11",
@@ -223,9 +239,9 @@ describe("hoja de servicio", () => {
       peluquero_id: "2",
       tamano_id: "4",
       firma_ingreso_url: "firma-ingreso",
-      observaciones_ingreso: "Usar shampoo suave",
-      foto_ingreso_path: "services/11/ingreso/entrada.jpg"
+      observaciones_ingreso: "Usar shampoo suave"
     }));
+    expect(submitted.getAll("foto_ingreso_path")).toEqual(paths);
     expect(onSaved).toHaveBeenCalledWith({ ok: true, recordId: 42 });
     expect(onRefresh).toHaveBeenCalledOnce();
   });
