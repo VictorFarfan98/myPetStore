@@ -47,13 +47,11 @@ export async function createManager(formData: FormData) {
   const username = text(formData, "nombre_usuario").toLowerCase();
   const nombre = text(formData, "nombre");
   const role = text(formData, "rol");
-  const worker = role === "groomer" || role === "driver";
-  const scope = worker ? "sucursales_asignadas" : text(formData, "alcance") || "todas_las_sucursales";
+  const scope = text(formData, "alcance") || "todas_las_sucursales";
   const branchIds = branches(formData);
   const groomerId = Number(formData.get("peluquero_id"));
   if (!(["encargado", "groomer", "driver"] as string[]).includes(role)) return { error: "Selecciona un rol válido." };
-  if (worker && (!Number.isInteger(groomerId) || groomerId <= 0) && role === "groomer") return { error: "Selecciona el groomista vinculado." };
-  if (worker && branchIds.length !== 1) return { error: "Selecciona una sucursal para el trabajador." };
+  if (role === "groomer" && (!Number.isInteger(groomerId) || groomerId <= 0)) return { error: "Selecciona el groomista vinculado." };
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !nombre || !/^[a-z0-9._-]+$/.test(username)) return { error: "Ingresa un UUID de Auth, nombre y usuario válidos." };
   const result = await usuariosInsertar({ p_id: id, p_nombre: nombre, p_nombre_usuario: username, p_telefono: optionalE164(text(formData, "telefono")), p_rol: role, p_alcance_acceso: scope, p_activo: active(formData), p_sucursal_ids: branchIds });
   if (result.error) return { error: errorMessage(result.error.code, "crear el perfil de usuario") };
@@ -69,13 +67,11 @@ export async function updateManager(formData: FormData) {
   try {
     const userId = text(formData, "id");
     const role = text(formData, "rol");
-    const worker = role === "groomer" || role === "driver";
     const branchIds = branches(formData);
     const groomerId = Number(formData.get("peluquero_id"));
     if (!["encargado", "groomer", "driver"].includes(role)) return { error: "Selecciona un rol válido." };
-    if (worker && branchIds.length !== 1) return { error: "Selecciona una sucursal para el trabajador." };
     if (role === "groomer" && (!Number.isInteger(groomerId) || groomerId <= 0)) return { error: "Selecciona el groomista vinculado." };
-    const result = await usuariosActualizar({ p_id: userId, p_nombre: text(formData, "nombre"), p_telefono: optionalE164(text(formData, "telefono")), p_rol: role, p_alcance_acceso: worker ? "sucursales_asignadas" : text(formData, "alcance") || "todas_las_sucursales", p_activo: active(formData), p_sucursal_ids: branchIds });
+    const result = await usuariosActualizar({ p_id: userId, p_nombre: text(formData, "nombre"), p_telefono: optionalE164(text(formData, "telefono")), p_rol: role, p_alcance_acceso: text(formData, "alcance") || "todas_las_sucursales", p_activo: active(formData), p_sucursal_ids: branchIds });
     if (result.error) return { error: errorMessage(result.error.code, "actualizar el perfil de usuario") };
     if (groomerId > 0) {
       const link = await peluquerosVincularUsuario(groomerId, role === "groomer" ? userId : null);

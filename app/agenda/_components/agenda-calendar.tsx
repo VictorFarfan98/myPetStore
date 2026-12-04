@@ -132,8 +132,6 @@ export function AgendaCalendar({
   initialBranchId?: number | null;
 }) {
   const router = useRouter();
-  const isWorker = data.currentUserRole === "groomer" || data.currentUserRole === "driver";
-  const isGroomer = data.currentUserRole === "groomer";
   const desktopLayout = useSyncExternalStore(subscribeToDesktopLayout, isDesktopLayout, initialDesktopLayout);
   const [isRefreshing, startRefreshing] = useTransition();
   const [selectedBranchId, setSelectedBranchId] = useState<number | "all">(initialBranchId ?? "all");
@@ -143,7 +141,7 @@ export function AgendaCalendar({
   const selectedView = requestedView ?? initialView ?? (desktopLayout ? "week" : "day");
   const [modalState, setModalState] = useState<{ date: string; time: string; appointment?: Appointment } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const modalOpen = Boolean(modalState) && !isWorker;
+  const modalOpen = Boolean(modalState);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -161,16 +159,15 @@ export function AgendaCalendar({
 
   const selectedBranch = data.branches.find((branch) => branch.id === selectedBranchId);
   const groomers = data.users.filter(
-    (user) => user.role === "groomer" && (!isGroomer || user.id === data.currentGroomerId) && (selectedBranchId === "all" || user.branchIds.includes(selectedBranchId))
+    (user) => user.role === "groomer" && (selectedBranchId === "all" || user.branchIds.includes(selectedBranchId))
   );
   const events = useMemo(
     () =>
       data.appointments
         .filter((appointment) => selectedBranchId === "all" || appointment.branchId === selectedBranchId)
-        .filter((appointment) => !isGroomer || appointment.groomerId === data.currentGroomerId)
         .filter((appointment) => selectedGroomerId === "all" || appointment.groomerId === selectedGroomerId)
         .map((appointment) => buildEvent(data, appointment)),
-    [data, isGroomer, selectedBranchId, selectedGroomerId]
+    [data, selectedBranchId, selectedGroomerId]
   );
 
   const calendarEventStyle: EventPropGetter<GroomingCalendarEvent> = (event) => ({
@@ -282,7 +279,7 @@ export function AgendaCalendar({
               value={dateForInput(selectedDate)}
               onChange={(event) => updateCalendar(new Date(`${event.target.value}T12:00:00-06:00`))}
             />
-            {!isWorker && <Button
+            <Button
               className="min-h-11 text-sm shadow-panel"
               variant="secondary"
               type="button"
@@ -290,7 +287,7 @@ export function AgendaCalendar({
             >
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
               Agendar cita
-            </Button>}
+            </Button>
           </div>
         </div>
       </header>
@@ -328,11 +325,11 @@ export function AgendaCalendar({
               }}
               min={atHour(selectedDate, 8)}
               onNavigate={(date) => updateCalendar(date)}
-              onSelectEvent={(event) => { if (!isWorker) openAppointmentModal(event.start, event.appointment); }}
-              onSelectSlot={(slotInfo: SlotInfo) => { if (!isWorker) openAppointmentModal(slotInfo.start); }}
+              onSelectEvent={(event) => openAppointmentModal(event.start, event.appointment)}
+              onSelectSlot={(slotInfo: SlotInfo) => openAppointmentModal(slotInfo.start)}
               onView={(view) => updateCalendar(selectedDate, view)}
               popup
-              selectable={!isWorker}
+              selectable
               startAccessor="start"
               step={30}
               timeslots={2}
@@ -353,7 +350,7 @@ export function AgendaCalendar({
         </Card>
       </div>
 
-      {modalState && modalOpen && (
+      {modalState && (
         <dialog
           ref={dialogRef}
           aria-labelledby="appointment-dialog-title"

@@ -34,7 +34,7 @@ export default async function DashboardPage() {
           <StatCard
             label="Citas de hoy"
             value={data.todaysAppointments.length}
-            hint="En todas las sucursales activas"
+            hint="En sucursales accesibles"
             icon={CalendarClock}
           />
           <StatCard

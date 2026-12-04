@@ -3,6 +3,10 @@ import "server-only";
 import type { CitaAgendaRow, CitaInsertParams, CitaRow, CitaUpdateParams, CitasAgendaParams, CitasMotivoParams, CitasReprogramarParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
+export function citasObtenerTotalesPanel() {
+  return rpcCall<{ completadas: number; proximas: number }>("citas_obtener_totales_panel");
+}
+
 export function citasInsertar(params: CitaInsertParams) {
   return rpcCall<CitaRow>("citas_insertar", params);
 }

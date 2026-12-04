@@ -44,7 +44,7 @@ const navItems = [
   { label: "Correos", href: "/correos", icon: Mail }
 ];
 
-const workerRestrictedPaths = ["/", "/mascotas", "/clientes", "/servicios", "/correos"];
+const operationalPaths = ["/", "/mascotas", "/clientes", "/correos"];
 
 export function AppShellClient({ children, role, userName }: { children: ReactNode; role?: string; userName?: string }) {
   const pathname = usePathname();
@@ -55,7 +55,7 @@ export function AppShellClient({ children, role, userName }: { children: ReactNo
 
   const canManageAdmin = role === "administrador" || role === "propietario";
   const canViewReports = canManageAdmin || role === "encargado";
-  const canViewBackOffice = role !== undefined && !["groomer", "driver"].includes(role);
+  const canViewBackOffice = role !== undefined;
 
   return (
     <div className="min-h-screen bg-cloud">
@@ -89,7 +89,7 @@ export function AppShellClient({ children, role, userName }: { children: ReactNo
         <div id="app-navigation" className={`absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto overscroll-contain bg-brand-black p-3 shadow-panel desktop:static desktop:flex desktop:max-h-none desktop:flex-1 desktop:p-0 desktop:shadow-none ${menuOpen ? "flex" : "hidden"}`}>
           {userName && <p className="mt-4 px-2 text-sm font-medium text-slate-300">Hola {userName}</p>}
           <nav aria-label="Navegación principal" className="mt-3 grid gap-1 sm:grid-cols-2 desktop:mt-5 desktop:grid-cols-1">
-            {navItems.filter((item) => (item.href === "/reportes" ? canViewReports : workerRestrictedPaths.includes(item.href) ? canViewBackOffice : !["/sucursales", "/equipo", "/configuracion", "/cupones", "/paquetes", "/auditorias"].includes(item.href) || canManageAdmin)).map((item) => {
+            {navItems.filter((item) => (item.href === "/reportes" ? canViewReports : operationalPaths.includes(item.href) ? canViewBackOffice : !["/servicios", "/sucursales", "/equipo", "/configuracion", "/cupones", "/paquetes", "/auditorias"].includes(item.href) || canManageAdmin)).map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
               return (
