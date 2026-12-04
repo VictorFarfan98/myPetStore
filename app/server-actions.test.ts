@@ -125,7 +125,9 @@ describe("acciones de alto riesgo", () => {
   });
 
   it("mapea una hoja completada, usa el proveedor externo y revalida ambas rutas", async () => {
-    await expect(saveHoja(hojaForm())).resolves.toEqual({ ok: true, completed: true, recordId: 42, groomerId: 3 });
+    const data = hojaForm();
+    data.append("adicional_id", "7");
+    await expect(saveHoja(data)).resolves.toEqual({ ok: true, completed: true, recordId: 42, groomerId: 3 });
 
     expect(mocks.serviceRecordGateway.start).toHaveBeenCalledWith(expect.objectContaining({
       appointmentId: 10,
