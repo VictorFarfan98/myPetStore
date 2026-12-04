@@ -23,6 +23,7 @@ export function ServiceSheetForm({ data, appointmentId, record, canDelete, photo
   const appointment = data.appointments.find((item) => item.id === appointmentId)!;
   const pet = data.pets.find((item) => item.id === appointment.petId)!;
   const [message, setMessage] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [clientSigning, setClientSigning] = useState(false);
   const [hasSignature, setHasSignature] = useState(Boolean(record?.intakeSignatureImageUrl));
@@ -51,8 +52,7 @@ export function ServiceSheetForm({ data, appointmentId, record, canDelete, photo
     additionalIds.forEach((id) => form.append("adicional_id", String(id)));
     let result;
     try {
-      const intakePaths = await uploadServicePhotos(form.getAll("fotos_ingreso").filter((value): value is File => value instanceof File && value.size > 0), appointmentId, "ingreso");
-      form.delete("fotos_ingreso");
+      const intakePaths = await uploadServicePhotos(photos, appointmentId, "ingreso");
       intakePaths.forEach((path) => form.append("foto_ingreso_path", path));
       result = await saveHoja(form);
     } catch (error) {
@@ -87,7 +87,7 @@ export function ServiceSheetForm({ data, appointmentId, record, canDelete, photo
       {additionalServices.length > 0 && <fieldset className="grid gap-2"><legend className="text-sm font-semibold text-ink">Servicios adicionales</legend><div className="grid gap-2 sm:grid-cols-2">{additionalServices.map((service) => <label key={service.id} className="flex gap-2 text-sm text-slate-700"><input type="checkbox" checked={additionalIds.includes(service.id)} onChange={() => toggleAdditional(service.id)} />{service.name}</label>)}</div></fieldset>}
       <Label className="grid gap-1 text-sm text-slate-700">Observaciones de ingreso<Textarea name="observaciones_ingreso" defaultValue={appointment.notes} /></Label>
       <PhotoPreviews label="Fotos de ingreso" urls={record?.intakePhotoUrls ?? []} loading={photosLoading} />
-      <ServicePhotoInput moment="ingreso" />
+      <ServicePhotoInput moment="ingreso" disabled={pending} onChange={setPhotos} />
       </div>
     </div>
     <div className={clientSigning ? "rounded-lg border border-amber-300 bg-amber-50 p-4" : undefined}><SignaturePad name="firma_ingreso_url" label={clientSigning ? "Firma del cliente para confirmar ingreso" : "Firma de ingreso"} defaultValue={record?.intakeSignatureImageUrl} onValidityChange={setHasSignature} required />{clientSigning && <p className="mt-2 text-sm font-semibold text-amber-900" role="status">El formulario está bloqueado. El cliente solo puede firmar y confirmar el ingreso.</p>}</div>

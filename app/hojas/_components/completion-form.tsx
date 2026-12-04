@@ -23,6 +23,7 @@ export function CompletionForm({ data, appointmentId, record, photosLoading, onC
   const appointment = data.appointments.find((item) => item.id === appointmentId)!;
   const pet = data.pets.find((item) => item.id === appointment.petId)!;
   const [message, setMessage] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
   const [couponId, setCouponId] = useState(record.couponId ?? "");
   const [discount, setDiscount] = useState(record.discountAmount ?? "0.00");
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -75,8 +76,7 @@ export function CompletionForm({ data, appointmentId, record, photosLoading, onC
     }
     let result;
     try {
-      const completionPaths = await uploadServicePhotos(form.getAll("fotos_egreso").filter((value): value is File => value instanceof File && value.size > 0), appointmentId, "egreso");
-      form.delete("fotos_egreso");
+      const completionPaths = await uploadServicePhotos(photos, appointmentId, "egreso");
       completionPaths.forEach((path) => form.append("foto_egreso_path", path));
       result = await saveHoja(form);
     } catch (error) {
@@ -98,7 +98,7 @@ export function CompletionForm({ data, appointmentId, record, photosLoading, onC
       <div className="rounded-lg border border-violet-200 bg-violet-50 p-4"><div className="flex flex-wrap items-end gap-3"><Button className="gap-2 border-violet-300 bg-white text-violet-800 hover:bg-violet-100" disabled={loadingCoupons} onClick={loadCoupons} size="sm" type="button" variant="outline">{loadingCoupons && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{loadingCoupons ? "Consultando..." : "Actualizar cupones"}</Button><Label className="grid min-w-56 flex-1 gap-1 text-sm text-slate-700">Cupón<select value={couponId} disabled={loadingCoupons || coupons.length === 0} onChange={(event) => void selectCoupon(event.target.value)} className="focus-ring rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">{loadingCoupons ? "Consultando cupones..." : coupons.length ? "Selecciona un cupón" : "No hay cupones disponibles"}</option>{coupons.map((coupon) => <option key={coupon.id} value={coupon.id}>{coupon.name} · {coupon.type === "porcentaje" ? `${coupon.value}%` : `GTQ ${coupon.value}`}</option>)}</select></Label><Label className="grid gap-1 text-sm text-slate-700">Descuento aplicado<Input type="number" value={discount} readOnly className="bg-white" /></Label></div>{coupons.length === 0 && !loadingCoupons && <p className="mt-2 text-sm text-violet-800" role="status">El cliente no tiene cupones disponibles para este servicio.</p>}{couponId && <p className="mt-2 text-xs text-violet-800">Cupón aplicado a esta hoja.</p>}</div>
       <PhotoPreviews label="Fotos de egreso" urls={record.completionPhotoUrls} loading={photosLoading} />
       <Label className="grid gap-1 text-sm text-slate-700">Notas del servicio<Textarea name="notas_servicio" defaultValue={record.groomerNotes} /></Label>
-      <ServicePhotoInput moment="egreso" />
+      <ServicePhotoInput moment="egreso" disabled={pending} onChange={setPhotos} />
       </div>
     </div>
     <div className={clientSigning ? "rounded-lg border border-amber-300 bg-amber-50 p-4" : undefined}><SignaturePad name="firma_entrega_url" label={clientSigning ? "Firma del cliente para confirmar entrega" : "Firma de entrega"} defaultValue={record.completionSignatureImageUrl} onValidityChange={setHasSignature} required={clientSigning} />{clientSigning && <p className="mt-2 text-sm font-semibold text-amber-900" role="status">El formulario está bloqueado. El cliente solo puede firmar y confirmar la entrega.</p>}</div>
