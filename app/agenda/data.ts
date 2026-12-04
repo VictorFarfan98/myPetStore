@@ -17,9 +17,9 @@ import { preciosServiciosListar } from "@/lib/rpc/precios_servicios";
 import { serviciosListar } from "@/lib/rpc/servicios";
 import { sucursalesListar } from "@/lib/rpc/sucursales";
 import { tamanosListar } from "@/lib/rpc/tamanos";
-import { usuariosListar, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
+import { usuariosListar } from "@/lib/rpc/usuarios";
 import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
-import type { AppData, SystemRole } from "@/lib/domain/types";
+import type { AppData } from "@/lib/domain/types";
 import { todayInGuatemala } from "@/lib/domain/date-time";
 
 function addDays(date: Date, days: number) {
@@ -70,7 +70,7 @@ export async function getAgendaData(query: { date: string; view: "day" | "week" 
   try {
     const date = normalizeAgendaDate(query.date);
     const range = agendaRange(date, query.view);
-    const [branchesResult, usersResult, groomersResult, assignmentsResult, sizesResult, servicesResult, pricesResult, appointmentsResult, profileResult] = await Promise.all([
+    const [branchesResult, usersResult, groomersResult, assignmentsResult, sizesResult, servicesResult, pricesResult, appointmentsResult] = await Promise.all([
       sucursalesListar(null, 0),
       usuariosListar(null, 0),
       peluquerosListar(null, 0),
@@ -78,8 +78,7 @@ export async function getAgendaData(query: { date: string; view: "day" | "week" 
       tamanosListar(null, 0),
       serviciosListar(null, 0),
       preciosServiciosListar(null, 0),
-      citasObtenerAgenda({ p_sucursal_id: query.branchId, p_fecha_desde: range.from, p_fecha_hasta: range.until }),
-      usuariosObtenerPerfilActual()
+      citasObtenerAgenda({ p_sucursal_id: query.branchId, p_fecha_desde: range.from, p_fecha_hasta: range.until })
     ]);
     const branchesRows = unwrapRpcResult(branchesResult).datos;
     const usersRows = unwrapRpcResult(usersResult).datos;
@@ -89,7 +88,6 @@ export async function getAgendaData(query: { date: string; view: "day" | "week" 
     const servicesRows = unwrapRpcResult(servicesResult).datos;
     const pricesRows = unwrapRpcResult(pricesResult).datos;
     const agendaRows = unwrapRpcResult(appointmentsResult);
-    const profile = unwrapRpcResult(profileResult);
     const branches = branchesRows.filter((branch) => branch.activo).map(mapBranch);
     const users = usersRows.filter((user) => user.activo);
     const groomers = groomersRows.filter((groomer) => groomer.activo);
@@ -101,8 +99,6 @@ export async function getAgendaData(query: { date: string; view: "day" | "week" 
 
     return {
       ...emptyAppData,
-      currentUserRole: String(profile.rol ?? "") as SystemRole,
-      currentGroomerId: Number.isInteger(Number(profile.peluquero_id)) && Number(profile.peluquero_id) > 0 ? Number(profile.peluquero_id) : undefined,
       ratingsEnabled: true,
       branches,
       users: buildUsers({

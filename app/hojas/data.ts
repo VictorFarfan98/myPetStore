@@ -190,7 +190,6 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     return {
       ...emptyAppData,
       currentUserRole: String(profile.rol ?? "") as SystemRole,
-      currentGroomerId: Number.isInteger(Number(profile.peluquero_id)) && Number(profile.peluquero_id) > 0 ? Number(profile.peluquero_id) : undefined,
       ratingsEnabled: config.habilitar_calificaciones,
       branches,
       users: buildUsers({

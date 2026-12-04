@@ -14,7 +14,6 @@ import type { User } from "./User";
 
 export type AppData = {
   currentUserRole?: SystemRole;
-  currentGroomerId?: number;
   ratingsEnabled?: boolean;
   branches: Branch[];
   users: User[];

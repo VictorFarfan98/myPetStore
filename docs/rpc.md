@@ -1703,7 +1703,7 @@ Reprogramar cita, Cancelar cita, Marcar no asistencia, Obtener agenda
 
 Valores de `origen_cita`: `telefono`, `presencial`, `whatsapp`, `google`, `pauta_whatsapp`, `pauta_instagram`, `servicio_domicilio`.
 
-La migración de roles operativos deja las lecturas de citas sujetas a sucursal o trabajo asignado, pero las mutaciones de citas requieren `encargado`, `administrador` o `propietario`. `groomer` y `driver` tienen Agenda de solo lectura.
+Appointment reads and mutations use the actor's configured branch access for `encargado`, `groomer`, and `driver`. The operational dashboard uses `citas_obtener_totales_panel()` to retrieve branch-scoped `completadas` and `proximas` counts for active appointments in active branches.
 
 Acciones
 
@@ -1829,7 +1829,7 @@ Operaciones específicas
 
 Iniciar servicio, Completar servicio, Obtener detalle completo
 
-Las operaciones de insertar, iniciar y completar actualizan la cita dentro de la misma transacción. Aunque el acceso al registro contempla trabajo asignado, la política final de `citas` permite esas actualizaciones solo a `encargado`, `administrador` o `propietario`; los trabajadores operativos pueden consultar y editar Hojas en progreso, pero no iniciar ni completar este flujo actualmente.
+Starting or completing a service sheet updates its appointment within the same transaction. Operational roles can run this flow for appointments in accessible branches.
 
 Acciones
 
@@ -1923,7 +1923,6 @@ Acceso: Encargado, administrador o propietario con acceso a la sucursal; service
 
 Comportamiento: Completa el servicio atómicamente: valida precios, fotos, firma, cupón y pagos; canjea el cupón y fija fin_real.
 
-Aunque la RPC valida acceso al registro, su actualización de la cita queda sujeta a la política final de `citas`; los trabajadores operativos no pueden completar este flujo actualmente.
 
 Obtener detalle completo — registros_servicio_obtener_detalle
 
@@ -1983,9 +1982,9 @@ Firma: pagos_reemplazar_lista(p_registro_servicio_id BIGINT, p_pagos JSONB, p_mo
 
 Retorno: JSONB
 
-Acceso: Encargado de la sucursal durante en_progreso; administrador o propietario si está completado; service_role.
+Access follows the user's branch scope for in-progress sheets. Only `administrador` and `propietario` can replace payments on a completed sheet.
 
-Comportamiento: Desactiva los pagos activos anteriores, inserta exactamente la lista JSON enviada y recalcula monto_pagado.
+Replaces the active payments and recalculates `monto_pagado` in one transaction. A signed in-progress sheet can complete when the payments match the final amount.
 
 Obtener por ID — pagos_obtener_por_id
 
