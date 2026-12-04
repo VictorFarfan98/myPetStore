@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoPreviews } from "./photo-previews";
+import { ServicePhotoInput } from "./service-photo-input";
 import { SignaturePad } from "./signature-pad";
 
 const conditions = ["Heridas visibles", "Raspones", "Piel irritada / enrojecida", "Costras", "Inflamacion", "Cojera", "Dolor al tocar"];
@@ -71,7 +72,7 @@ export function ServiceSheetForm({ data, appointmentId, record, canDelete, photo
     if (result.error) return setMessage(result.error); onRefresh();
   }
 
-  return <form className="mt-4 grid gap-4 border-t border-slate-200 pt-4" onSubmit={submit}>
+  return <form className="mt-4 grid gap-4 border-t border-slate-200 pt-4 [&_select]:min-w-0 touch:[&_select]:min-h-11 touch:[&_select]:text-base touch:[&_label:has(input[type=checkbox])]:min-h-11 touch:[&_label:has(input[type=checkbox])]:items-center touch:[&_input[type=checkbox]]:size-5" onSubmit={submit}>
     <input name="cita_id" type="hidden" value={appointmentId} readOnly /><input name="registro_id" type="hidden" value={record?.id ?? ""} readOnly />
     <div inert={clientSigning || undefined} className={clientSigning ? "pointer-events-none select-none opacity-60" : undefined}>
       <div className="grid gap-4">
@@ -86,7 +87,7 @@ export function ServiceSheetForm({ data, appointmentId, record, canDelete, photo
       {additionalServices.length > 0 && <fieldset className="grid gap-2"><legend className="text-sm font-semibold text-ink">Servicios adicionales</legend><div className="grid gap-2 sm:grid-cols-2">{additionalServices.map((service) => <label key={service.id} className="flex gap-2 text-sm text-slate-700"><input name="adicional_id" type="checkbox" checked={additionalIds.includes(service.id)} onChange={() => toggleAdditional(service.id)} value={service.id} />{service.name}</label>)}</div></fieldset>}
       <Label className="grid gap-1 text-sm text-slate-700">Observaciones de ingreso<Textarea name="observaciones_ingreso" defaultValue={appointment.notes} /></Label>
       <PhotoPreviews label="Fotos de ingreso" urls={record?.intakePhotoUrls ?? []} loading={photosLoading} />
-      <Label className="grid gap-1 text-sm text-slate-700">Agregar fotos de ingreso<input name="fotos_ingreso" type="file" accept="image/*" capture="environment" multiple className="focus-ring rounded-lg border border-slate-300 px-3 py-2" /></Label>
+      <ServicePhotoInput moment="ingreso" />
       </div>
     </div>
     <div className={clientSigning ? "rounded-lg border border-amber-300 bg-amber-50 p-4" : undefined}><SignaturePad name="firma_ingreso_url" label={clientSigning ? "Firma del cliente para confirmar ingreso" : "Firma de ingreso"} defaultValue={record?.intakeSignatureImageUrl} onValidityChange={setHasSignature} required />{clientSigning && <p className="mt-2 text-sm font-semibold text-amber-900" role="status">El formulario está bloqueado. El cliente solo puede firmar y confirmar el ingreso.</p>}</div>

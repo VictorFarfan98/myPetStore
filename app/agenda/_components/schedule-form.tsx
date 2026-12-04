@@ -137,7 +137,7 @@ export function ScheduleForm({
   }
 
   return (
-    <form id="agenda" className="rounded-lg bg-white" onSubmit={submit}>
+    <form id="agenda" className="rounded-lg bg-white [&_select]:min-w-0 touch:[&_select]:min-h-11 touch:[&_select]:text-base" onSubmit={submit}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-ink">{appointment ? "Editar cita" : "Nueva cita"}</h2>
@@ -227,7 +227,7 @@ export function ScheduleForm({
       <input name="servicio_id" type="hidden" value={serviceId} readOnly />
       <input name="estado" type="hidden" value={appointment?.status === "cancelled" ? "cancelada" : appointment?.status === "no_show" ? "no_asistio" : ["completed", "in_progress", "checked_in"].includes(appointment?.status ?? "") ? "atendida" : "programada"} readOnly />
       <input name="fin_programado" type="hidden" value={endIso} readOnly />
-      <div className="mt-5 flex gap-3">
+      <div className="mt-5 flex flex-wrap gap-3">
         <Button className="bg-jade text-white hover:bg-jade/90" disabled={isPending} type="submit">{isPending ? "Guardando..." : appointment ? "Guardar cambios" : "Crear cita"}</Button>
         {appointment && <Button className="border-amber-200 text-amber-800 hover:bg-amber-50" disabled={isPending} type="button" variant="outline" onClick={cancel}>Cancelar cita</Button>}
         {appointment && <Button className="border-red-200 text-red-700 hover:bg-red-50" disabled={isPending} type="button" variant="outline" onClick={remove}>Desactivar</Button>}
