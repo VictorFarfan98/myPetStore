@@ -19,7 +19,7 @@ export async function uploadServicePhotos(
 ) {
   const paths: string[] = [];
   for (const file of files) {
-    if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) throw new Error("Cada foto debe ser una imagen de máximo 10 MB.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error("Cada foto debe ser JPG, PNG o WebP de máximo 10 MB.");
     const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
     const path = `services/${appointmentId}/${moment}/${crypto.randomUUID()}.${extension}`;
     await storage.upload(path, file, file.type);

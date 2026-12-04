@@ -1,0 +1,10 @@
+ALTER FUNCTION public.citas_insertar(BIGINT, BIGINT, BIGINT, BIGINT, TIMESTAMPTZ, public.origen_cita)
+    SECURITY DEFINER;
+ALTER FUNCTION public.citas_actualizar(BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, TIMESTAMPTZ, TIMESTAMPTZ, public.estado_cita, public.origen_cita, BOOLEAN)
+    SECURITY DEFINER;
+ALTER FUNCTION public.citas_reprogramar(BIGINT, TIMESTAMPTZ, BIGINT, BIGINT)
+    SECURITY DEFINER;
+ALTER FUNCTION public.citas_cancelar(BIGINT, TEXT)
+    SECURITY DEFINER;
+ALTER FUNCTION public.citas_marcar_no_asistio(BIGINT, TEXT)
+    SECURITY DEFINER;

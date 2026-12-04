@@ -22,7 +22,7 @@ export async function createGroomer(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/equipo");
     return { ok: true };
-  } catch (error) { return { error: error instanceof Error ? error.message : "No se pudo crear el groomista." }; }
+  } catch { return { error: "No se pudo crear el groomista." }; }
 }
 
 export async function updateGroomer(formData: FormData) {
@@ -32,7 +32,7 @@ export async function updateGroomer(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/equipo");
     return { ok: true };
-  } catch (error) { return { error: error instanceof Error ? error.message : "No se pudo actualizar el groomista." }; }
+  } catch { return { error: "No se pudo actualizar el groomista." }; }
 }
 
 export async function deleteGroomer(formData: FormData) {
@@ -83,7 +83,7 @@ export async function updateManager(formData: FormData) {
     }
     revalidatePath("/equipo");
     return { ok: true };
-  } catch (error) { return { error: error instanceof Error ? error.message : "No se pudo actualizar el encargado." }; }
+  } catch { return { error: "No se pudo actualizar el encargado." }; }
 }
 
 export async function deleteManager(formData: FormData) {

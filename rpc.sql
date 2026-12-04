@@ -1157,13 +1157,6 @@ BEGIN
     PERFORM petstore_private.requerir_admin_propietario();
     PERFORM petstore_private.establecer_actor();
 
-    IF EXISTS (
-        SELECT 1 FROM public.mascotas m
-        WHERE m.tamano_id = p_id AND m.especie <> p_especie
-    ) THEN
-        RAISE EXCEPTION USING ERRCODE = 'PV001', MESSAGE = 'CLASIFICACION_EN_USO_POR_OTRA_ESPECIE';
-    END IF;
-
     SELECT t.* INTO v_anterior
     FROM public.sucursales t
     WHERE t.id = p_id
@@ -5269,6 +5262,11 @@ BEGIN
                     'peluquero', CASE WHEN pe.id IS NULL THEN NULL ELSE TO_JSONB(pe) END,
                     'registro_servicio', CASE WHEN rs.id IS NULL THEN NULL ELSE
                         TO_JSONB(rs) || JSONB_BUILD_OBJECT(
+                            'has_photos', EXISTS (
+                                SELECT 1
+                                FROM public.registros_servicio_fotos f
+                                WHERE f.registro_servicio_id = rs.id
+                            ),
                             'pagos', COALESCE((
                                 SELECT JSONB_AGG(TO_JSONB(pa) ORDER BY pa.creado_en, pa.id)
                                 FROM public.pagos pa

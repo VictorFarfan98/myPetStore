@@ -1,6 +1,5 @@
 export type * from "@/lib/infrastructure/rpc/types";
 export * from "./core";
-export * from "./names";
 export * from "./sucursales";
 export * from "./clientes";
 export * from "./tamanos";

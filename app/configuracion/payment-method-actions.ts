@@ -21,8 +21,8 @@ export async function createMetodoPago(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/configuracion");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo crear el método de pago." };
+  } catch {
+    return { error: "No se pudo crear el método de pago." };
   }
 }
 
@@ -34,8 +34,8 @@ export async function updateMetodoPago(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/configuracion");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar el método de pago." };
+  } catch {
+    return { error: "No se pudo actualizar el método de pago." };
   }
 }
 

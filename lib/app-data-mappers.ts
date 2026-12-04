@@ -1,5 +1,6 @@
 import type {
   CitaRow,
+  CitaAgendaRow,
   ClienteRow,
   MascotaRow,
   PeluqueroRow,
@@ -19,15 +20,6 @@ export function toIso(value: Date | string | null | undefined) {
 
 export function normalizeText(value: string | null | undefined) {
   return (value ?? "").trim();
-}
-
-export function dateInGuatemala(value: Date | string) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Guatemala",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date(value));
 }
 
 export function normalizeSpecies(value: string | null | undefined): Species {
@@ -55,7 +47,7 @@ export function normalizeRole(value: string | null | undefined): Role {
   return "manager";
 }
 
-export function normalizeStatus(cita: CitaRow, registro?: RegistroServicioRow): AppointmentStatus {
+export function normalizeStatus(cita: Pick<CitaRow, "estado">, registro?: Pick<RegistroServicioRow, "estado">): AppointmentStatus {
   if (registro?.estado === "completado" || cita.estado === "atendida") return "completed";
   if (registro?.estado === "en_progreso") return "in_progress";
   if (cita.estado === "cancelada") return "cancelled";
@@ -79,13 +71,13 @@ function colorForIndex(index: number) {
   return palette[index % palette.length];
 }
 
-export function buildReferenceMaps(users: UsuarioRow[], peluqueros: Array<{ id: number }>) {
+export function buildReferenceMaps(users: UsuarioRow[]) {
   const employeeIdMap = new Map<string, number>();
   users
     .slice()
     .sort((a, b) => a.nombre_usuario.localeCompare(b.nombre_usuario))
     .forEach((user, index) => employeeIdMap.set(user.id, index + 1));
-  return { employeeIdMap, groomerMap: new Map(peluqueros.map((row) => [row.id, row.id])) };
+  return { employeeIdMap };
 }
 
 export function mapBranch(row: SucursalRow) {
@@ -120,7 +112,6 @@ export function mapPet(row: MascotaRow, sizeById: Map<number, string | undefined
     size: normalizeSize(sizeById.get(row.tamano_id)),
     profilePhotoUrl: row.foto_perfil_url ?? undefined,
     birthdate: toIso(row.fecha_nacimiento),
-    ageEstimate: undefined,
     healthNotes: normalizeText(row.notas_salud),
     behaviorNotes: normalizeText(row.notas_comportamiento)
   };
@@ -132,9 +123,13 @@ export function buildUsers(args: {
   assignments: UsuarioSucursalRow[];
   activeBranchIds: number[];
   employeeIdMap: Map<string, number>;
-  groomerIdMap: Map<number, number>;
 }) {
   const employeeBranchMap = new Map<number, number[]>();
+  const employeeIds = new Set(args.users.map((user) => user.id));
+  const groomerByUserId = new Map<string, PeluqueroRow>();
+  args.peluqueros.forEach((row) => {
+    if (row.usuario_id !== null && !groomerByUserId.has(row.usuario_id)) groomerByUserId.set(row.usuario_id, row);
+  });
   args.assignments.forEach((assignment) => {
     const userId = args.employeeIdMap.get(assignment.usuario_id);
     if (!userId) return;
@@ -150,7 +145,7 @@ export function buildUsers(args: {
     .filter((user) => user.activo)
     .sort((a, b) => a.nombre_usuario.localeCompare(b.nombre_usuario))
     .map((user) => {
-      const linkedGroomer = args.peluqueros.find((row) => row.usuario_id === user.id);
+      const linkedGroomer = groomerByUserId.get(user.id);
       const id = linkedGroomer?.id ?? args.employeeIdMap.get(user.id) ?? 0;
 
       return {
@@ -169,10 +164,10 @@ export function buildUsers(args: {
     });
 
   const groomers = args.peluqueros
-    .filter((row) => row.activo && !args.users.some((user) => user.id === row.usuario_id))
+    .filter((row) => row.activo && (row.usuario_id === null || !employeeIds.has(row.usuario_id)))
     .sort((a, b) => a.nombre.localeCompare(b.nombre))
     .map((row, index) => {
-      const id = args.groomerIdMap.get(row.id) ?? 0;
+      const id = row.id;
 
       return {
         id,
@@ -193,7 +188,6 @@ export function buildAppointments(args: {
   citas: CitaRow[];
   registrosByAppointment: Map<number, RegistroServicioRow>;
   createdByMap: Map<string, number>;
-  groomerMap: Map<number, number>;
 }) {
   return args.citas
     .filter((cita) => cita.activo)
@@ -204,7 +198,7 @@ export function buildAppointments(args: {
         id: cita.id,
         branchId: cita.sucursal_id,
         petId: cita.mascota_id,
-        groomerId: cita.peluquero_id ? args.groomerMap.get(cita.peluquero_id) ?? 0 : 0,
+        groomerId: cita.peluquero_id ?? 0,
         serviceIds: [cita.servicio_id],
         scheduledStart: cita.inicio_programado,
         scheduledEnd: cita.fin_programado,
@@ -216,21 +210,77 @@ export function buildAppointments(args: {
     });
 }
 
-export async function buildGroomingRecords(args: {
+export function buildAgendaAppointments(rows: CitaAgendaRow[]) {
+  return rows
+    .filter((row) => row.activo)
+    .map((row) => ({
+      id: row.id,
+      branchId: row.sucursal.id,
+      petId: row.mascota.id,
+      groomerId: row.peluquero?.id ?? 0,
+      serviceIds: [row.servicio.id],
+      scheduledStart: row.inicio_programado,
+      scheduledEnd: row.fin_programado,
+      status: normalizeStatus(row, row.registro_servicio?.activo ? row.registro_servicio : undefined),
+      source: normalizeSource(row.origen),
+      notes: "",
+      createdById: 0
+    }));
+}
+
+export function buildAgendaReferences(rows: CitaAgendaRow[]) {
+  const customers = new Map<number, ReturnType<typeof mapCustomer>>();
+  const pets = new Map<number, ReturnType<typeof mapPet>>();
+
+  rows.forEach((row) => {
+    const customer = row.mascota.cliente;
+    customers.set(customer.id, {
+      id: customer.id,
+      name: customer.nombre,
+      phone: customer.telefono,
+      email: "",
+      whatsappOptIn: false,
+      smsOptIn: false,
+      notes: ""
+    });
+    pets.set(row.mascota.id, {
+      id: row.mascota.id,
+      customerId: customer.id,
+      name: row.mascota.nombre,
+      species: normalizeSpecies(row.mascota.especie),
+      breed: "",
+      size: normalizeSize(row.mascota.tamano.nombre),
+      profilePhotoUrl: undefined,
+      birthdate: undefined,
+      healthNotes: "",
+      behaviorNotes: ""
+    });
+  });
+
+  return { customers: [...customers.values()], pets: [...pets.values()] };
+}
+
+export function buildGroomingRecords(args: {
   registros: RegistroServicioRow[];
   preciosServicios: PrecioServicioRow[];
   serviceById: Map<number, ServicioRow>;
   citaById: Map<number, CitaRow>;
   customerNameByPetId: Map<number, string>;
 }) {
-  return Promise.all(args.registros
+  const configuredPriceByServiceAndSize = new Map<string, string>();
+  args.preciosServicios.forEach((price) => {
+    const key = `${price.servicio_id}:${price.tamano_id}`;
+    if (price.activo && !configuredPriceByServiceAndSize.has(key)) configuredPriceByServiceAndSize.set(key, price.precio);
+  });
+
+  return args.registros
     .filter((registro) => registro.activo)
     .map((registro) => {
       const cita = args.citaById.get(registro.cita_id);
       const customerName = cita ? args.customerNameByPetId.get(cita.mascota_id) : undefined;
       const intakePhotoPaths = (registro.fotos ?? []).filter((photo) => photo.momento === "ingreso").map((photo) => photo.ruta_storage);
       const completionPhotoPaths = (registro.fotos ?? []).filter((photo) => photo.momento === "egreso").map((photo) => photo.ruta_storage);
-      const configuredPrice = args.preciosServicios.find((price) => price.activo && price.servicio_id === registro.servicio_id && price.tamano_id === registro.tamano_id)?.precio;
+      const configuredPrice = configuredPriceByServiceAndSize.get(`${registro.servicio_id}:${registro.tamano_id}`);
       const primaryService = args.serviceById.get(registro.servicio_id);
       const serviceItems = [
         {
@@ -287,7 +337,7 @@ export async function buildGroomingRecords(args: {
           registro.piojos && "Piojos"
         ].filter((value): value is string => Boolean(value))
       };
-    }));
+    });
 }
 
 
@@ -303,12 +353,19 @@ export function mapServiceDurations(rows: PrecioServicioRow[], sizeById: Map<num
 }
 
 export function mapServices(rows: ServicioRow[], serviceDurations: ReturnType<typeof mapServiceDurations>) {
+  const durationsByService = new Map<number, number[]>();
+  serviceDurations.forEach((duration) => {
+    const durations = durationsByService.get(duration.serviceId) ?? [];
+    durations.push(duration.minutes);
+    durationsByService.set(duration.serviceId, durations);
+  });
+
   return rows
     .filter((service) => service.activo)
     .map((service) => ({
       id: service.id,
       name: service.nombre,
-      estimatedDurationMinutes: service.duracion_minutos ?? Math.min(...serviceDurations.filter((item) => item.serviceId === service.id).map((item) => item.minutes), 30),
+      estimatedDurationMinutes: service.duracion_minutos ?? Math.min(...(durationsByService.get(service.id) ?? []), 30),
       generalDurationMinutes: service.duracion_minutos ?? undefined,
       price: service.precio ?? undefined,
       additional: service.es_adicional,

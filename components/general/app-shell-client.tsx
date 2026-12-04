@@ -22,6 +22,7 @@ import {
   UsersRound
 } from "lucide-react";
 import { signOut } from "@/lib/auth-actions";
+import { Button } from "@/components/ui/button";
 import logo from "../../logo/Mirandas logo.svg";
 
 const navItems = [
@@ -83,13 +84,13 @@ export function AppShellClient({ children, role, userName }: { children: ReactNo
           })}
         </nav>
         <form action={signOut} className="mt-auto pt-6">
-          <button
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-gold focus:ring-offset-2 focus:ring-offset-brand-black"
+          <Button
+            className="w-full justify-start px-3 py-2.5 text-slate-300 hover:bg-white/10 hover:text-white focus-visible:ring-brand-gold focus-visible:ring-offset-brand-black"
             type="submit"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Cerrar sesión
-          </button>
+          </Button>
         </form>
       </aside>
       <main className="lg:pl-64">{children}</main>

@@ -22,8 +22,8 @@ export async function createTamano(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo crear el tamaño." };
+  } catch {
+    return { error: "No se pudo crear el tamaño." };
   }
 }
 
@@ -35,8 +35,8 @@ export async function updateTamano(formData: FormData) {
     if (result.error) return { error: errorMessage(result.error.code) };
     revalidatePath("/servicios");
     return { ok: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "No se pudo actualizar el tamaño." };
+  } catch {
+    return { error: "No se pudo actualizar el tamaño." };
   }
 }
 

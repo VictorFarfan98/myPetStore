@@ -146,7 +146,8 @@ describe("flujos de agenda", () => {
 
     await user.selectOptions(screen.getByLabelText("Servicio"), "9");
     await user.selectOptions(screen.getByLabelText("Origen"), "whatsapp");
-    fireEvent.change(screen.getByLabelText("Mascota"), { target: { value: "Firulais · María López · +50255555555" } });
+    await user.click(screen.getByRole("combobox", { name: "Mascota" }));
+    await user.click(screen.getByRole("option", { name: "Firulais · María López · +50255555555" }));
     await user.click(screen.getByRole("button", { name: "Crear cita" }));
 
     await waitFor(() => expect(mocks.createCita).toHaveBeenCalledOnce());

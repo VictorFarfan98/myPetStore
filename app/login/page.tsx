@@ -1,6 +1,10 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import logo from "../../logo/Mirandas logo.svg";
 
 const EMAIL_DOMAIN = "@mirandaspetboutique.com";
@@ -37,7 +41,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-cloud px-4 py-12">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 border-t-4 border-t-brand-gold bg-white p-8 shadow-panel">
+      <section className="w-full max-w-md"><Card className="rounded-2xl border-t-4 border-t-brand-gold p-8">
         <div className="flex flex-col items-center gap-3">
           <Image src={logo} alt="Miranda's Pet Boutique" width={180} height={142} className="h-auto w-44 object-contain" />
           <p className="text-sm text-slate-500">Operación de grooming</p>
@@ -58,13 +62,13 @@ export default async function LoginPage({
 
         <form action={signIn} className="mt-6 space-y-5">
           <div>
-            <label className="text-sm font-medium text-ink" htmlFor="username">
+            <Label className="text-sm font-medium text-ink" htmlFor="username">
               Usuario
-            </label>
+            </Label>
             <div className="mt-1 flex rounded-lg border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-jade">
-              <input
+              <Input
                 autoComplete="username"
-                className="min-w-0 flex-1 rounded-lg border-0 px-3 py-2.5 text-ink outline-none"
+                className="min-w-0 flex-1 rounded-lg border-0 px-3 py-2.5 text-ink outline-none focus-visible:ring-0"
                 id="username"
                 name="username"
                 placeholder="victorfarfan"
@@ -78,12 +82,12 @@ export default async function LoginPage({
           </div>
 
           <div>
-            <label className="text-sm font-medium text-ink" htmlFor="password">
+            <Label className="text-sm font-medium text-ink" htmlFor="password">
               Contraseña
-            </label>
-            <input
+            </Label>
+            <Input
               autoComplete="current-password"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-ink outline-none focus:ring-2 focus:ring-jade"
+              className="mt-1"
               id="password"
               name="password"
               required
@@ -91,14 +95,14 @@ export default async function LoginPage({
             />
           </div>
 
-          <button
-            className="w-full rounded-lg bg-brand-black px-4 py-2.5 font-semibold text-white transition hover:bg-brand-black focus:outline-none focus:ring-2 focus:ring-brand-black focus:ring-offset-2"
+          <Button
+            className="w-full bg-brand-black text-white hover:bg-brand-black/90"
             type="submit"
           >
             Entrar
-          </button>
+          </Button>
         </form>
-      </section>
+      </Card></section>
     </main>
   );
 }

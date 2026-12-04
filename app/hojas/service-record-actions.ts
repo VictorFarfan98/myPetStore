@@ -84,7 +84,6 @@ export async function saveHoja(formData: FormData) {
     revalidatePath("/agenda");
     return { ok: true, ...result };
   } catch (error) {
-    if (error instanceof Error && !code(error)) return { error: error.message };
     return { error: errorMessage(code(error)) };
   }
 }

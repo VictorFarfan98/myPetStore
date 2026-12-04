@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, MapPin, Scissors } from "lucide-react";
 import { PageContainer } from "@/components/general/page-container";
 import { PageHeader } from "@/components/general/page-header";
+import { Card } from "@/components/ui/card";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { redirect } from "next/navigation";
 
@@ -34,12 +35,8 @@ export default async function ReportesPage() {
         />
         <section className="mt-6 grid gap-4 md:grid-cols-2" aria-label="Reportes disponibles">
           {reports.map(({ href, title, description, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              prefetch={false}
-              className="focus-ring group rounded-lg border border-slate-200 bg-white p-5 shadow-panel transition hover:border-jade"
-            >
+            <Link key={href} href={href} prefetch={false} className="focus-ring group block rounded-lg transition hover:border-jade">
+            <Card className="h-full p-5 transition group-hover:border-jade">
               <div className="flex items-start justify-between gap-4">
                 <span className="grid h-11 w-11 place-items-center rounded-lg bg-cloud text-jade">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -49,7 +46,7 @@ export default async function ReportesPage() {
               <h2 className="mt-6 text-xl font-semibold text-ink">{title}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
               <span className="mt-5 inline-block text-sm font-semibold text-jade">Ver reporte</span>
-            </Link>
+            </Card></Link>
           ))}
         </section>
       </PageContainer>

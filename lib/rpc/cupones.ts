@@ -36,3 +36,10 @@ export function cuponesEliminar(p_id: string) {
 export function cuponesListarPorCliente(p_cliente_id: number) {
   return rpcCall<CuponRow[]>("cupones_listar_por_cliente", { p_cliente_id });
 }
+
+export function cuponesListarPorClienteAdmin(p_cliente_id: number, p_limite: number, p_offset = 0) {
+  return rpcCall<{ datos: CuponRow[]; total: number; limite: number; offset: number }>(
+    "cupones_listar_por_cliente_admin",
+    { p_cliente_id, p_limite, p_offset }
+  );
+}

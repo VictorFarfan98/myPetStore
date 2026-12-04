@@ -2,13 +2,19 @@
   "name": "mypetstore-grooming",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.34.5",
   "scripts": {
     "dev": "next dev",
+    "dev:prod": "node --env-file=.env.production.local node_modules/next/dist/bin/next dev",
     "build": "next build --webpack",
     "start": "next start",
+    "db:seed:data": "docker exec -i supabase_db_myPetStore psql -v ON_ERROR_STOP=1 -U postgres -d postgres -f - < supabase/seed.sql",
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --exclude test/integration/**/*.test.ts",
+    "test:watch": "vitest",
+    "db:reset:local": "bash supabase/reset-local.sh",
+    "db:bootstrap:local": "bash supabase/bootstrap-local.sh",
+    "test:integration": "pnpm db:reset:local && vitest run test/integration --no-file-parallelism --no-isolate"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
