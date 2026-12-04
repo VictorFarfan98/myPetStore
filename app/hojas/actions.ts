@@ -58,6 +58,11 @@ export async function savePayments(formData: FormData) {
     revalidatePath("/hojas");
     return { ok: true };
   } catch (error) {
+    console.error("Failed to save service payments", {
+      recordId,
+      code: code(error),
+      message: error instanceof Error ? error.message : String(error)
+    });
     if (code(error) === "PA001") return { error: "No tienes permiso para modificar los pagos." };
     if (code(error) === "PN001") return { error: "La hoja de servicio no existe." };
     return { error: "No se pudieron guardar los pagos." };

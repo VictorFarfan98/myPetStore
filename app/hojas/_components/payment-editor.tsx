@@ -44,11 +44,16 @@ export function PaymentEditor({ data, record, totalAmount, methods, payments, on
     event.preventDefault();
     if (!canSave) return setMessage("La suma de los pagos debe coincidir con el total a pagar.");
     setPending(true); setMessage("");
-    const result = await savePayments(new FormData(event.currentTarget));
-    setPending(false);
-    if (hasActionError(result)) return setMessage(result.error);
-    onClose();
-    onRefresh();
+    try {
+      const result = await savePayments(new FormData(event.currentTarget));
+      if (hasActionError(result)) return setMessage(result.error);
+      onClose();
+      onRefresh();
+    } catch {
+      setMessage("No se pudieron guardar los pagos. Intenta de nuevo.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return <form className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4" onSubmit={submit}><input name="registro_servicio_id" type="hidden" value={record.id} readOnly /><div className="mb-3"><h3 className="font-semibold text-ink">Pagos del servicio</h3><p className="text-sm text-slate-500">Ingresa el monto recibido por cada método de pago.</p></div><div className="mb-4 grid gap-2 rounded-lg bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-5"><p>Total requerido: <strong>{Number.isFinite(chargeTotal) ? money(chargeTotal) : "Pendiente de definir"}</strong></p><p>Total sin cupón: <strong>{Number.isFinite(totalBeforeCoupon) ? money(totalBeforeCoupon) : "Pendiente de definir"}</strong></p><p>Descuento del cupón: <strong>{money(discount)}</strong></p><p>Ingresado: <strong>{money(entered)}</strong></p><p className={remaining !== null && remaining < 0 ? "text-rose-700" : "text-slate-700"}>{remaining === null ? "Saldo: pendiente de definir" : remaining >= 0 ? <span>Saldo restante: <strong>{money(remaining)}</strong></span> : <span>Excedente: <strong>{money(Math.abs(remaining))}</strong></span>}</p></div><div className="mb-4 rounded-lg bg-white p-3 text-sm"><p className="font-semibold text-ink">Servicios solicitados</p><ul className="mt-2 space-y-1 text-slate-600">{serviceItems.map((item) => <li key={item.name} className="flex justify-between gap-3"><span>{item.name}{item.quantity && item.quantity > 1 ? ` × ${item.quantity}` : ""}</span><strong className="shrink-0 text-slate-700">{money(Number(item.price))}</strong></li>)}</ul></div><Label className="mb-4 grid gap-1">Cupón aplicado<Input type="text" value={couponName} readOnly className="bg-slate-100 text-slate-600" /></Label><div className="grid gap-3 sm:grid-cols-2">{methods.filter((method) => method.name.toLowerCase() !== "cupón").map((method) => <Label key={method.id} className="grid gap-1">{method.name}<Input name={`pago_${method.id}`} type="number" inputMode="decimal" min="0" step="0.01" value={amounts[method.id] ?? ""} onChange={(event) => setAmounts({ ...amounts, [method.id]: event.target.value })} placeholder="0.00" /></Label>)}</div>{message && <p className="mt-3 text-sm text-rose-700" role="alert">{message}</p>}<div className="mt-4 flex flex-wrap gap-2"><Button className="gap-2 bg-jade text-white hover:bg-jade/90" disabled={pending || !canSave}>{pending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{pending ? "Guardando..." : "Guardar pagos"}</Button><Button type="button" disabled={pending} onClick={onClose} variant="outline">Cerrar pagos</Button></div></form>;
