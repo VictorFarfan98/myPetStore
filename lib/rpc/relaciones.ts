@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClientesDetalleParams, MascotaRow, MascotaTransferirClienteParams, MascotasHistorialParams } from "./types";
+import type { ClientesDetalleParams, MascotaRow, MascotaTransferirClienteParams, MascotasHistorialParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function mascotasTransferirCliente(params: MascotaTransferirClienteParams) {
@@ -18,4 +18,3 @@ export function mascotasObtenerHistorialCompleto(params: MascotasHistorialParams
 export function clientesObtenerDetalle(params: ClientesDetalleParams) {
   return rpcCall<Record<string, unknown>>("clientes_obtener_detalle", params);
 }
-

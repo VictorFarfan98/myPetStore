@@ -1,7 +1,7 @@
 import "server-only";
 
 import { rpcCall } from "./core";
-import type { EmailNotificationRow } from "./types";
+import type { EmailNotificationRow } from "@/lib/infrastructure/rpc/types";
 
 export function notificacionesEmailPreparar(p_registro_servicio_id: number) {
   return rpcCall<EmailNotificationRow & { creada: boolean }>("notificaciones_email_servicio_completado_preparar", { p_registro_servicio_id });

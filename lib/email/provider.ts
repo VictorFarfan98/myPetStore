@@ -1,7 +1,7 @@
 import "server-only";
 
 import { GmailEmailProvider } from "./gmail-provider";
-import type { EmailProvider } from "./types";
+import type { EmailProvider } from "@/lib/infrastructure/email/types";
 
 let warned = false;
 

@@ -1,13 +1,8 @@
 import "server-only";
 
 import nodemailer from "nodemailer";
-import type { EmailProvider, EmailResult, ServiceCompletedEmail } from "./types";
-
-type GmailConfig = {
-  user: string;
-  appPassword: string;
-  fromName: string;
-};
+import type { EmailProvider, EmailResult, ServiceCompletedEmail } from "@/lib/infrastructure/email/types";
+import type { GmailConfig } from "@/lib/infrastructure/email/types/GmailConfig";
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({

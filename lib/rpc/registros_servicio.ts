@@ -9,7 +9,7 @@ import type {
   RegistroServicioFotoRow,
   RegistroServicioFotosAgregarParams,
   RegistrosServicioCompletarParams
-} from "./types";
+} from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function registrosServicioInsertar(params: RegistroServicioInsertParams) {
@@ -17,7 +17,6 @@ export function registrosServicioInsertar(params: RegistroServicioInsertParams) 
 }
 
 export function registrosServicioIniciar(params: RegistroServicioIniciarParams) {
-  console.log("registrosServicioIniciar params", params);
   return rpcCall<RegistroServicioRow>("registros_servicio_iniciar", params);
 }
 
@@ -32,6 +31,13 @@ export function registrosServicioListar(p_limite: number | null = null, p_offset
   );
 }
 
+export function registrosServicioListarPorRango(p_fecha_desde: string, p_fecha_hasta: string, p_sucursal_id: number | null = null) {
+  return rpcCall<{ datos: RegistroServicioRow[]; total: number; limite: null; offset: 0 }>(
+    "registros_servicio_listar_por_rango",
+    { p_fecha_desde, p_fecha_hasta, p_sucursal_id }
+  );
+}
+
 export function registrosServicioListarTodos(p_limite: number | null = null, p_offset = 0) {
   return rpcCall<{ datos: RegistroServicioRow[]; total: number; limite: number | null; offset: number }>(
     "registros_servicio_listar_todos",
@@ -40,7 +46,6 @@ export function registrosServicioListarTodos(p_limite: number | null = null, p_o
 }
 
 export function registrosServicioActualizar(params: RegistroServicioUpdateParams) {
-  console.log("registrosServicioActualizar params", params);
   return rpcCall<RegistroServicioRow>("registros_servicio_actualizar", params);
 }
 

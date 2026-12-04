@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { CitaInsertParams, CitaRow, CitaUpdateParams, CitasAgendaParams, CitasMotivoParams, CitasReprogramarParams } from "./types";
+import type { CitaAgendaRow, CitaInsertParams, CitaRow, CitaUpdateParams, CitasAgendaParams, CitasMotivoParams, CitasReprogramarParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function citasInsertar(params: CitaInsertParams) {
@@ -46,5 +46,5 @@ export function citasMarcarNoAsistio(params: CitasMotivoParams) {
 }
 
 export function citasObtenerAgenda(params: CitasAgendaParams) {
-  return rpcCall<Record<string, unknown>[]>("citas_obtener_agenda", params);
+  return rpcCall<CitaAgendaRow[]>("citas_obtener_agenda", params);
 }

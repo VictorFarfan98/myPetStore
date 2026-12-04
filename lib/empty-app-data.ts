@@ -1,4 +1,4 @@
-import type { AppData } from "./types";
+import type { AppData } from "./domain/types";
 
 export const emptyAppData: AppData = {
   currentUserRole: undefined,

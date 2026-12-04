@@ -1,0 +1,391 @@
+{
+  "sucursales": [
+    {
+      "id": 1,
+      "nombre": "Zona 15",
+      "direccion": "Centro comercial Punto 15",
+      "telefono": "+50212345678",
+      "activo": true,
+      "creado_en": "2026-08-25 18:08:00.269434+00",
+      "actualizado_en": "2026-08-25 18:08:00.269434+00"
+    },
+    {
+      "id": 3,
+      "nombre": "Zona 11",
+      "direccion": "Centro Comercial San Jorge",
+      "telefono": "+50212345679",
+      "activo": true,
+      "creado_en": "2026-08-25 18:08:25.335791+00",
+      "actualizado_en": "2026-08-25 18:08:25.335791+00"
+    },
+    {
+      "id": 4,
+      "nombre": "CAES",
+      "direccion": "Carretera a El Salvador",
+      "telefono": "+50223456789",
+      "activo": true,
+      "creado_en": "2026-08-25 18:08:42.873001+00",
+      "actualizado_en": "2026-08-25 18:08:42.873001+00"
+    },
+    {
+      "id": 5,
+      "nombre": "San Cristobal",
+      "direccion": "San Cristobal",
+      "telefono": "+50222334455",
+      "activo": false,
+      "creado_en": "2026-08-25 18:09:52.238057+00",
+      "actualizado_en": "2026-09-03 22:06:03.633749+00"
+    }
+  ],
+  "peluqueros": [
+    {
+      "id": 2,
+      "nombre": "Juan",
+      "telefono": null,
+      "color_calendario": "#5980f8",
+      "activo": true,
+      "creado_en": "2026-08-25 18:23:40.186632+00",
+      "actualizado_en": "2026-09-01 07:56:45.019315+00",
+      "usuario_id": "b77c305a-53f6-46cd-a908-77b523753bee"
+    },
+    {
+      "id": 1,
+      "nombre": "Luis",
+      "telefono": null,
+      "color_calendario": "#00ff1e",
+      "activo": true,
+      "creado_en": "2026-08-25 18:23:32.087495+00",
+      "actualizado_en": "2026-09-01 08:18:46.973891+00",
+      "usuario_id": "5195d916-132e-4696-807d-4718ec392f71"
+    },
+    {
+      "id": 4,
+      "nombre": "Marleni",
+      "telefono": null,
+      "color_calendario": "#7300ff",
+      "activo": true,
+      "creado_en": "2026-08-25 18:24:20.399385+00",
+      "actualizado_en": "2026-09-01 08:19:58.810962+00",
+      "usuario_id": "2555fdd9-b5f0-4133-ba24-0e92ab1eda80"
+    },
+    {
+      "id": 5,
+      "nombre": "Sandra",
+      "telefono": null,
+      "color_calendario": "#ffff00",
+      "activo": true,
+      "creado_en": "2026-08-25 18:24:27.732395+00",
+      "actualizado_en": "2026-09-01 08:20:23.30192+00",
+      "usuario_id": "fa245ca0-c748-4849-845f-4c589dfe5393"
+    },
+    {
+      "id": 3,
+      "nombre": "Roxana",
+      "telefono": null,
+      "color_calendario": "#dd66f4",
+      "activo": true,
+      "creado_en": "2026-08-25 18:23:52.049099+00",
+      "actualizado_en": "2026-09-01 08:20:44.269056+00",
+      "usuario_id": "76f30505-da4f-4b5a-9279-5b976c38cdea"
+    }
+    ],
+    "tamanos": [
+    {
+      "id": 1,
+      "especie": "perro",
+      "nombre": "Pequeño",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 2,
+      "especie": "perro",
+      "nombre": "Mediano",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 3,
+      "especie": "perro",
+      "nombre": "Grande",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 4,
+      "especie": "perro",
+      "nombre": "Gigante",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 5,
+      "especie": "gato",
+      "nombre": "Pelo corto",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 6,
+      "especie": "gato",
+      "nombre": "Pelo largo",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    }
+    ],
+    "servicios": [
+    {
+      "id": 4,
+      "nombre": "Shampoo estándar",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": true,
+      "precio": "0.00",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:21:57.161621+00",
+      "duracion_minutos": null
+    },
+    {
+      "id": 5,
+      "nombre": "Shampoo antipulgas",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": true,
+      "precio": "35.00",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:22:43.462966+00",
+      "duracion_minutos": null
+    },
+    {
+      "id": 6,
+      "nombre": "Shampoo medicado",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": true,
+      "precio": "45.00",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:23:06.028698+00",
+      "duracion_minutos": null
+    },
+    {
+      "id": 7,
+      "nombre": "Rapado",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": true,
+      "precio": "45.00",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:25:23.396843+00",
+      "duracion_minutos": null
+    },
+    {
+      "id": 8,
+      "nombre": "Desenredo de nudos",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": true,
+      "precio": "45.00",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:25:29.611224+00",
+      "duracion_minutos": null
+    },
+    {
+      "id": 1,
+      "nombre": "Baño",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": false,
+      "precio": null,
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 21:03:23.528294+00",
+      "duracion_minutos": 60
+    },
+    {
+      "id": 3,
+      "nombre": "Grooming",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": false,
+      "precio": null,
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 21:03:23.528294+00",
+      "duracion_minutos": 60
+    },
+    {
+      "id": 2,
+      "nombre": "Corte de uñas",
+      "intervalo_recordatorio_dias": null,
+      "es_adicional": false,
+      "precio": null,
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 21:04:42.994442+00",
+      "duracion_minutos": 30
+    }
+  ],
+  "precios_servicios": [
+    {
+      "servicio_id": 3,
+      "especie": "perro",
+      "tamano_id": 1,
+      "precio": "139.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:27:38.587741+00",
+      "actualizado_en": "2026-08-25 16:27:38.587741+00"
+    },
+    {
+      "servicio_id": 3,
+      "especie": "perro",
+      "tamano_id": 2,
+      "precio": "165.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:28:12.491243+00",
+      "actualizado_en": "2026-08-25 16:28:12.491243+00"
+    },
+    {
+      "servicio_id": 1,
+      "especie": "perro",
+      "tamano_id": 4,
+      "precio": "250.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": false,
+      "creado_en": "2026-08-25 16:29:07.328139+00",
+      "actualizado_en": "2026-08-25 16:30:01.351196+00"
+    },
+    {
+      "servicio_id": 3,
+      "especie": "perro",
+      "tamano_id": 3,
+      "precio": "199.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:30:25.451624+00",
+      "actualizado_en": "2026-08-25 16:30:25.451624+00"
+    },
+    {
+      "servicio_id": 3,
+      "especie": "perro",
+      "tamano_id": 4,
+      "precio": "250.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:30:36.04372+00",
+      "actualizado_en": "2026-08-25 16:30:36.04372+00"
+    },
+    {
+      "servicio_id": 3,
+      "especie": "gato",
+      "tamano_id": 5,
+      "precio": "150.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:31:04.999323+00",
+      "actualizado_en": "2026-08-25 16:31:04.999323+00"
+    },
+    {
+      "servicio_id": 3,
+      "especie": "gato",
+      "tamano_id": 6,
+      "precio": "165.00",
+      "precio_promocional": "99.00",
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:31:20.150583+00",
+      "actualizado_en": "2026-08-25 16:31:20.150583+00"
+    },
+    {
+      "servicio_id": 1,
+      "especie": "perro",
+      "tamano_id": 1,
+      "precio": "110.00",
+      "precio_promocional": null,
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:31:39.494941+00",
+      "actualizado_en": "2026-08-25 16:31:39.494941+00"
+    },
+    {
+      "servicio_id": 1,
+      "especie": "perro",
+      "tamano_id": 2,
+      "precio": "125.00",
+      "precio_promocional": null,
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:32:12.409962+00",
+      "actualizado_en": "2026-08-25 16:32:12.409962+00"
+    },
+    {
+      "servicio_id": 1,
+      "especie": "perro",
+      "tamano_id": 3,
+      "precio": "165.00",
+      "precio_promocional": null,
+      "duracion_minutos": 60,
+      "activo": true,
+      "creado_en": "2026-08-25 16:28:32.18247+00",
+      "actualizado_en": "2026-08-25 16:32:48.527776+00"
+    }
+    ],
+    "metodos_pago": [
+    {
+      "id": 1,
+      "nombre": "Efectivo",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 2,
+      "nombre": "Tarjeta",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 3,
+      "nombre": "Transferencia",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    },
+    {
+      "id": 4,
+      "nombre": "Cupón",
+      "activo": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-25 16:20:08.776649+00"
+    }
+  ],
+  "configuracion_sistema": [
+    {
+      "id": 1,
+      "foto_antes_requerida": false,
+      "foto_despues_requerida": false,
+      "dias_anticipacion_recordatorio": 7,
+      "metodo_pago_cupon_id": 4,
+      "habilitar_calificaciones": true,
+      "creado_en": "2026-08-25 16:20:08.776649+00",
+      "actualizado_en": "2026-08-31 21:04:29.49377+00",
+      "servicios_requeridos_cupon": 4,
+      "vigencia_cupon_automatico_dias": 30,
+      "fidelidad_inicia_en": "2026-08-26 10:04:46.475726+00",
+      "fidelidad_dias_para_completar": 123,
+      "fidelidad_dias_inactividad": 31
+    }
+  ]
+}

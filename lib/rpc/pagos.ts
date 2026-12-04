@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { PagoRow, PagosRegistroCeroAutomaticoParams, PagosReemplazarListaParams } from "./types";
+import type { PagoRow, PagosRegistroCeroAutomaticoParams, PagosReemplazarListaParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function pagosObtenerPorId(p_id: number) {

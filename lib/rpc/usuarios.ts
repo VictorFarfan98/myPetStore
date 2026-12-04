@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { UsuarioInsertParams, UsuarioRow, UsuarioUpdateParams } from "./types";
+import { cache } from "react";
+import type { UsuarioInsertParams, UsuarioRow, UsuarioUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function usuariosInsertar(params: UsuarioInsertParams) {
@@ -33,9 +34,9 @@ export function usuariosEliminar(p_id: string) {
   return rpcCall<UsuarioRow>("usuarios_eliminar", { p_id });
 }
 
-export function usuariosObtenerPerfilActual() {
+export const usuariosObtenerPerfilActual = cache(() => {
   return rpcCall<Record<string, unknown>>("usuarios_obtener_perfil_actual");
-}
+});
 
 export function usuariosListarDisponiblesParaAsignacion() {
   return rpcCall<UsuarioRow[]>("usuarios_listar_disponibles_para_asignacion");

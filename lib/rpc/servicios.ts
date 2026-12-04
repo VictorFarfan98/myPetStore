@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ServicioInsertParams, ServicioRow, ServicioUpdateParams } from "./types";
+import type { ServicioInsertParams, ServicioRow, ServicioUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function serviciosInsertar(params: ServicioInsertParams) {
@@ -32,4 +32,3 @@ export function serviciosActualizar(params: ServicioUpdateParams) {
 export function serviciosEliminar(p_id: number) {
   return rpcCall<ServicioRow>("servicios_eliminar", { p_id });
 }
-

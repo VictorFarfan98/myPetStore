@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { configuracionSistemaObtener } from "@/lib/rpc/configuracion_sistema";
-import { createMetodoPago, deleteMetodoPago, updateMetodoPago } from "@/lib/metodos-pago-actions";
+import { createMetodoPago, deleteMetodoPago, updateMetodoPago } from "./payment-method-actions";
 import { metodosPagoListarTodos } from "@/lib/rpc/metodos_pago";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
 
-const ConfiguracionSistemaBrowser = nextDynamic(() => import("@/components/configuracion-sistema-browser").then((module) => module.ConfiguracionSistemaBrowser), { loading: () => <div className="mt-6 h-72 animate-pulse rounded-lg bg-slate-100" /> });
-const CatalogBrowser = nextDynamic(() => import("@/components/catalog-browser").then((module) => module.CatalogBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const ConfiguracionSistemaBrowser = nextDynamic(() => import("./_components/configuracion-sistema-browser").then((module) => module.ConfiguracionSistemaBrowser), { loading: () => <div className="mt-6 h-72 animate-pulse rounded-lg bg-slate-100" /> });
+const CatalogBrowser = nextDynamic(() => import("@/components/catalog/catalog-browser").then((module) => module.CatalogBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 

@@ -25,10 +25,18 @@ Supabase is the confirmed provider for authentication, PostgreSQL, and file stor
 
 Do not add a dependency, top-level directory, major abstraction, or deployment-specific configuration without asking first.
 
+## Type organization
+
+- Every named TypeScript `type` or `interface` declaration must live in its own PascalCase file whose name matches the declaration.
+- A type file contains only that declaration and its type-only imports. Barrel files may re-export types but must not define declarations.
+- Keep types aligned with the onion layers: domain types in `lib/domain/types`, application inputs and gateway contracts in `lib/application/types`, infrastructure adapter types in `lib/infrastructure/<adapter>/types`, and presentation types beside their owning component. Route-private component types belong in `app/<route>/_components/types`; shared general, UI, and catalog component types belong in `components/general/types`, `components/ui/types`, and `components/catalog/types` respectively.
+- Do not add or restore a catch-all `lib/types.ts` file. Keep implementation modules focused on behavior and import types from their layer-specific files.
+
 ## Next.js architecture
 
 - Use the App Router exclusively.
 - Prefer Server Components.
+- Optimize based on measured bottlenecks or clear render-cost evidence. Use `useMemo`, `useCallback`, and `React.memo` only for expensive computations or required referential stability; prefer simpler code otherwise. Prefer Server Components, appropriate caching, and reducing unnecessary data or renders first.
 - Add `"use client"` only when browser state, effects, or event handlers are required.
 - Prefer Server Actions for mutations initiated by the application UI.
 - Use Route Handlers for webhooks, external integrations, file endpoints, or APIs consumed outside the Next.js application.
@@ -37,6 +45,14 @@ Do not add a dependency, top-level directory, major abstraction, or deployment-s
 - Put Supabase RPC calls in dedicated server-side data-access modules.
 - Keep Supabase server clients in dedicated server-only modules.
 - Never import server-only modules into Client Components.
+
+## Component organization
+
+- Keep components used only by one route in that route's `app/<route>/_components` folder.
+- Keep shared application-shell components in `components/general`.
+- Keep reusable visual primitives in `components/ui`.
+- Keep components shared by related features in a focused `components/<feature>` folder, such as `components/catalog`.
+- Keep route pages responsible for orchestration and data loading; do not move business logic or Supabase access into presentation folders.
 
 ## Language and UI
 

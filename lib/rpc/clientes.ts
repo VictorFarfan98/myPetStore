@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClienteFidelidadReconciliacionRow, ClienteInsertParams, ClienteProgresoFidelidadRow, ClienteRow, ClienteUpdateParams } from "./types";
+import type { ClienteFidelidadReconciliacionRow, ClienteInsertParams, ClienteProgresoFidelidadRow, ClienteRow, ClienteUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function clientesInsertar(params: ClienteInsertParams) {
@@ -40,8 +40,8 @@ export function clientesEliminar(p_id: number) {
   return rpcCall<ClienteRow>("clientes_eliminar", { p_id });
 }
 
-export function clientesProgresoFidelidadListar() {
-  return rpcCall<ClienteProgresoFidelidadRow[]>("clientes_progreso_fidelidad_listar");
+export function clientesProgresoFidelidadListar(p_cliente_ids?: number[]) {
+  return rpcCall<ClienteProgresoFidelidadRow[]>("clientes_progreso_fidelidad_listar", p_cliente_ids === undefined ? undefined : { p_cliente_ids });
 }
 
 export function clientesFidelidadActualizar(p_cliente_id: number, p_servicio_id: number, p_completados: number, p_motivo: string) {

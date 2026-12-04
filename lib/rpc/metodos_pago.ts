@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { MetodoPagoInsertParams, MetodoPagoRow, MetodoPagoUpdateParams } from "./types";
+import type { MetodoPagoInsertParams, MetodoPagoRow, MetodoPagoUpdateParams } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function metodosPagoInsertar(params: MetodoPagoInsertParams) {
@@ -32,4 +32,3 @@ export function metodosPagoActualizar(params: MetodoPagoUpdateParams) {
 export function metodosPagoEliminar(p_id: number) {
   return rpcCall<MetodoPagoRow>("metodos_pago_eliminar", { p_id });
 }
-

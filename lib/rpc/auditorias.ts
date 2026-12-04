@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AuditoriaDiaResult, AuditoriaRow } from "./types";
+import type { AuditoriaDiaResult, AuditoriaRow } from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function auditoriasObtenerPorId(p_id: number) {

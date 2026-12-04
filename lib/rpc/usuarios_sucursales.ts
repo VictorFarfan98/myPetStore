@@ -4,7 +4,7 @@ import type {
   UsuarioSucursalInsertParams,
   UsuarioSucursalRow,
   UsuarioSucursalUpdateParams
-} from "./types";
+} from "@/lib/infrastructure/rpc/types";
 import { rpcCall } from "./core";
 
 export function usuariosSucursalesInsertar(params: UsuarioSucursalInsertParams) {
@@ -36,4 +36,3 @@ export function usuariosSucursalesActualizar(params: UsuarioSucursalUpdateParams
 export function usuariosSucursalesEliminar(p_usuario_id: string, p_sucursal_id: number) {
   return rpcCall<UsuarioSucursalRow>("usuarios_sucursales_eliminar", { p_usuario_id, p_sucursal_id });
 }
-

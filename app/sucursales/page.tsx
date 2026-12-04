@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { PageContainer } from "@/components/page-container";
-import { PageHeader } from "@/components/page-header";
+import { PageContainer } from "@/components/general/page-container";
+import { PageHeader } from "@/components/general/page-header";
 import { sucursalesListarTodos } from "@/lib/rpc/sucursales";
 import { usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import nextDynamic from "next/dynamic";
 
-const SucursalesBrowser = nextDynamic(() => import("@/components/sucursales-browser").then((module) => module.SucursalesBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
+const SucursalesBrowser = nextDynamic(() => import("./_components/sucursales-browser").then((module) => module.SucursalesBrowser), { loading: () => <div className="mt-6 h-64 animate-pulse rounded-lg bg-slate-100" /> });
 
 export const dynamic = "force-dynamic";
 
