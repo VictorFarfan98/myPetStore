@@ -31,10 +31,10 @@ function values(formData: FormData) {
   const intakeSignature = text(formData, "firma_ingreso_url");
   const couponId = text(formData, "cupon_id") || null;
   const discount = Number(text(formData, "descuento_cupon") || "0");
-  const additionalServices = formData.getAll("adicional_id")
+  const additionalIds = new Set(formData.getAll("adicional_id")
     .map((value) => Number(value))
-    .filter((value) => Number.isInteger(value) && value > 0)
-    .map((serviceId) => ({ serviceId, quantity: 1 }));
+    .filter((value) => Number.isInteger(value) && value > 0));
+  const additionalServices = Array.from(additionalIds, (serviceId) => ({ serviceId, quantity: 1 }));
   if ((!appointmentId && !recordId) || !serviceId || !groomerId || !sizeId || !intakeSignature) throw new Error("Completa servicio, groomer, tamaño y firma de ingreso.");
   const flag = (name: string) => formData.get(name) === "on";
   return {
