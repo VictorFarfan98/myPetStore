@@ -94,6 +94,8 @@ Ejecutar supabase_storage.sql una vez o cuando se quiera reafirmar la configurac
 
 For an existing database, also apply pending migrations from `supabase/migrations/` after initialization.
 
+`desasignar_peluquero_desactivado()` runs as its trusted owner because it writes audit rows while removing future appointments from a deactivated groomer. Its function body schema-qualifies application objects and uses an empty `search_path`.
+
 setup.sql no elimina el bucket petstore ni los objetos almacenados. rpc.sql puede volver a ejecutarse sin borrar tablas ni datos: recrea sus propias políticas, permisos, helpers y funciones.
 
 ## User initialization

@@ -7,7 +7,7 @@ function cents(value: string | number) {
 
 export async function replacePayments(recordId: number, payments: Payment[], gateway: PaymentGateway) {
   const totalAmount = await gateway.getServiceRecordTotal(recordId);
-  if (totalAmount === null || totalAmount.trim() === "" || cents(totalAmount) === null) {
+  if (totalAmount === null || String(totalAmount).trim() === "" || cents(totalAmount) === null) {
     throw new Error("No se pudo validar el total de la hoja de servicio.");
   }
   const total = cents(totalAmount)!;
