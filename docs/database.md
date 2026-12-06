@@ -94,6 +94,8 @@ Ejecutar supabase_storage.sql una vez o cuando se quiera reafirmar la configurac
 
 For an existing database, also apply pending migrations from `supabase/migrations/` after initialization.
 
+`desasignar_peluquero_desactivado()` runs as its trusted owner because it writes audit rows while removing future appointments from a deactivated groomer. Its function body schema-qualifies application objects and uses an empty `search_path`.
+
 setup.sql no elimina el bucket petstore ni los objetos almacenados. rpc.sql puede volver a ejecutarse sin borrar tablas ni datos: recrea sus propias políticas, permisos, helpers y funciones.
 
 ## User initialization
@@ -107,6 +109,25 @@ un usuario activo con rol administrador;
 un usuario activo con rol propietario.
 
 Un trigger impide desactivar, degradar o eliminar físicamente al último usuario activo de cada uno de esos roles.
+
+### Staff password resets
+
+Run the script locally with Node.js 22. The project reference is the part before `.supabase.co` in the standard `NEXT_PUBLIC_SUPABASE_URL`. Load that project's `sb_secret_…` key into a private terminal session as `SUPABASE_SECRET_KEY`. The script resets passwords without sending recovery emails for the listed Auth UIDs that have an active app profile. Victor's UID is excluded.
+
+```bash
+read -rs SUPABASE_SECRET_KEY
+export SUPABASE_SECRET_KEY
+node supabase/reset-staff-passwords.mjs PROJECT_REF
+```
+
+Paste the key when `read` is waiting. The script skips UIDs with inactive or missing app profiles and verifies the Auth alias for each eligible account. After reviewing the preview, rerun with `--apply`, then clear the key from the terminal environment.
+
+```bash
+node supabase/reset-staff-passwords.mjs PROJECT_REF --apply
+unset SUPABASE_SECRET_KEY
+```
+
+The local demo script contains a fixed shared password. Keep the script out of Git and rotate the staff passwords after the demo. The results file records confirmed updates. For accounts marked `unconfirmed` or missing from the results after an interruption, verify their access before sharing the credential.
 
 ## Architecture
 

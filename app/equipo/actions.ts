@@ -37,7 +37,7 @@ export async function updateGroomer(formData: FormData) {
 
 export async function deleteGroomer(formData: FormData) {
   const result = await peluquerosEliminar(Number(formData.get("id")));
-  if (result.error) return { error: "No se pudo desactivar el groomista." };
+  if (result.error) return { error: errorMessage(result.error.code, "desactivar el groomista") };
   revalidatePath("/equipo");
   return { ok: true };
 }

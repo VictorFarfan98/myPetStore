@@ -166,7 +166,7 @@ describe("grooming business rules", () => {
   });
 
   it("rounds payment amounts to cents before comparing the total", async () => {
-    mocks.getRecord.mockResolvedValue({ data: { monto_final: "10.01" }, error: null });
+    mocks.getRecord.mockResolvedValue({ data: { monto_final: 10.01 }, error: null });
     mocks.replacePayments.mockResolvedValue({ data: {}, error: null });
     const form = new FormData();
     form.set("registro_servicio_id", "42");
