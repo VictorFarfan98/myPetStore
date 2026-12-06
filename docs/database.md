@@ -96,6 +96,8 @@ For an existing database, also apply pending migrations from `supabase/migration
 
 `desasignar_peluquero_desactivado()` runs as its trusted owner because it writes audit rows while removing future appointments from a deactivated groomer. Its function body schema-qualifies application objects and uses an empty `search_path`.
 
+Service-record totals are recalculated when pricing inputs change. Payment, signature, and other unrelated updates preserve the recorded price, even if the current catalog price has changed.
+
 setup.sql no elimina el bucket petstore ni los objetos almacenados. rpc.sql puede volver a ejecutarse sin borrar tablas ni datos: recrea sus propias políticas, permisos, helpers y funciones.
 
 ## User initialization

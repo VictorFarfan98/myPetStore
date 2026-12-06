@@ -13,7 +13,7 @@ restore_config() {
 trap restore_config EXIT
 
 cp "$config_file" "$config_backup"
-perl -0pi -e 's/(\[db\.migrations\].*?enabled = )true/${1}false/s' "$config_file"
+perl -0pi -e 's/(\[db\.(?:migrations|seed)\][^\[]*?enabled = )true/${1}false/gs' "$config_file"
 
 cd "$repo_root"
 SUPABASE_TELEMETRY_DISABLED=1 supabase start

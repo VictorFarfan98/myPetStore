@@ -88,8 +88,8 @@ describe("appointment domain rules", () => {
 
 describe("Guatemala date and duration helpers", () => {
   it("formats instants in Guatemala time, including the previous local date", () => {
-    expect(formatGuatemalaDateTime("2026-06-24T00:30:00Z")).toBe("mar, 23 jun, 06:30 p. m.");
-    expect(formatGuatemalaDateTime("2026-06-24T05:30:00Z")).toBe("mar, 23 jun, 11:30 p. m.");
+    expect(formatGuatemalaDateTime("2026-06-24T00:30:00Z").replace(/\u00a0/g, " ")).toBe("mar, 23 jun, 06:30 p. m.");
+    expect(formatGuatemalaDateTime("2026-06-24T05:30:00Z").replace(/\u00a0/g, " ")).toBe("mar, 23 jun, 11:30 p. m.");
   });
 
   it("calculates rounded minutes and returns null for missing timestamps", () => {
