@@ -29,13 +29,13 @@ function values(formData: FormData) {
   const groomerId = id(formData, "peluquero_id");
   const sizeId = id(formData, "tamano_id");
   const intakeSignature = text(formData, "firma_ingreso_url");
+  if ((!appointmentId && !recordId) || !serviceId || !groomerId || !sizeId || !intakeSignature) return null;
   const couponId = text(formData, "cupon_id") || null;
   const discount = Number(text(formData, "descuento_cupon") || "0");
   const additionalIds = new Set(formData.getAll("adicional_id")
     .map((value) => Number(value))
     .filter((value) => Number.isInteger(value) && value > 0));
   const additionalServices = Array.from(additionalIds, (serviceId) => ({ serviceId, quantity: 1 }));
-  if ((!appointmentId && !recordId) || !serviceId || !groomerId || !sizeId || !intakeSignature) throw new Error("Completa servicio, groomer, tamaño y firma de ingreso.");
   const flag = (name: string) => formData.get(name) === "on";
   return {
     appointmentId,
@@ -74,6 +74,7 @@ function errorMessage(errorCode?: string) {
 export async function saveHoja(formData: FormData) {
   try {
     const input = values(formData);
+    if (!input) return { error: "Completa servicio, groomer, tamaño y firma de ingreso." };
     const appointmentId = input.appointmentId ?? input.recordId!;
     const result = await saveServiceRecord({
       ...input,
