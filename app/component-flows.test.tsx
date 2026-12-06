@@ -193,9 +193,10 @@ describe("agenda operativa", () => {
     render(<AgendaCalendar data={makeData("groomer", [ownAppointment, otherAppointment])} />);
 
     expect(screen.getByRole("button", { name: "Agendar cita" })).toBeInTheDocument();
-    expect(screen.getByTestId("calendar")).toHaveAttribute("data-selectable", "true");
-    expect(screen.getByText(/Firulais/)).toBeInTheDocument();
-    expect(within(screen.getByTestId("calendar")).getByText(/Ana Groomer/)).toBeInTheDocument();
+    const calendar = screen.getByTestId("calendar");
+    expect(calendar).toHaveAttribute("data-selectable", "true");
+    expect(within(calendar).getByText("Firulais · Ana Groomer · Zona 10 · Baño")).toBeInTheDocument();
+    expect(within(calendar).getByText("Firulais · Luis Groomer · Zona 10 · Baño")).toBeInTheDocument();
   });
 });
 

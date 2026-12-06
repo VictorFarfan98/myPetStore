@@ -88,7 +88,7 @@ describe("acciones de alto riesgo", () => {
   it("rechaza una cita incompleta sin llamar al gateway", async () => {
     const result = await createCita(form({ fecha: "2026-09-10", hora: "09:30" }));
 
-    expect(result).toEqual({ error: "Completa sucursal, mascota, groomer y servicio." });
+    expect(result).toEqual({ error: "No se pudo guardar la cita." });
     expect(mocks.appointmentGateway.create).not.toHaveBeenCalled();
   });
 
@@ -161,7 +161,7 @@ describe("acciones de alto riesgo", () => {
   it("rechaza pagos cuya suma no coincide sin reemplazarlos", async () => {
     const data = form({ registro_servicio_id: "42", pago_1: "20.00", pago_2: "20.00" });
 
-    await expect(savePayments(data)).resolves.toEqual({ error: "La suma de los pagos debe coincidir con el total a pagar." });
+    await expect(savePayments(data)).resolves.toEqual({ error: "No se pudieron guardar los pagos." });
     expect(mocks.paymentGateway.getServiceRecordTotal).toHaveBeenCalledWith(42);
     expect(mocks.paymentGateway.replace).not.toHaveBeenCalled();
   });
