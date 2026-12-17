@@ -12,6 +12,6 @@ export async function replacePayments(recordId: number, payments: Payment[], gat
   }
   const total = cents(totalAmount)!;
   const entered = payments.reduce((sum, payment) => sum + cents(payment.amount)!, 0);
-  if (entered !== total) throw new Error("La suma de los pagos debe coincidir con el total a pagar.");
+  if (entered !== total) throw Object.assign(new Error("La suma de los pagos debe coincidir con el total a pagar."), { code: "PE001" });
   await gateway.replace(recordId, payments.filter((payment) => Number(payment.amount) > 0));
 }

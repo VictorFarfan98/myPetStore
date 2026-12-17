@@ -22,7 +22,7 @@ export function pagosListarTodos(p_limite: number | null = null, p_offset = 0) {
 }
 
 export function pagosReemplazarLista(params: PagosReemplazarListaParams) {
-  return rpcCall<Record<string, unknown>>("pagos_reemplazar_lista", params);
+  return rpcCall<Record<string, unknown>>("pagos_confirmar_hoja", params);
 }
 
 export function pagosRegistrarCeroAutomatico(params: PagosRegistroCeroAutomaticoParams) {

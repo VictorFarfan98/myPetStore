@@ -2,6 +2,7 @@ import {
   registrosServicioActualizar,
   registrosServicioAdicionalesReemplazar,
   registrosServicioFotosAgregar,
+  registrosServicioObtenerPorId,
   registrosServicioIniciar,
   registrosServicioPromocionAplicar,
   registrosServicioEliminar
@@ -83,7 +84,12 @@ export const serviceRecordGateway: ServiceRecordGateway = {
     }));
   },
   async registerZeroPayment(recordId) {
-    unwrapRpcResult(await pagosRegistrarCeroAutomatico({ p_registro_servicio_id: recordId }));
+    const result = await pagosRegistrarCeroAutomatico({ p_registro_servicio_id: recordId });
+    if (result.error?.message === "PAGO_AUTOMATICO_NO_APLICA") {
+      const record = unwrapRpcResult(await registrosServicioObtenerPorId(recordId));
+      if (record.estado === "en_progreso" && Number(record.monto_antipulgas) > 0 && Number(record.monto_final) > 0) return;
+    }
+    unwrapRpcResult(result);
   },
   sendCompletedEmail: sendNewServiceCompletedEmail,
   async remove(recordId) {
