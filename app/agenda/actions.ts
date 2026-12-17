@@ -88,17 +88,20 @@ export async function deleteCita(formData: FormData) {
 
 export async function cancelCita(formData: FormData) {
   const citaId = id(formData, "cita_id");
-  const reason = text(formData, "motivo");
+  const reason = formData.get("motivo");
   if (!citaId) return { error: "La cita seleccionada no es válida." };
-  if (!reason) return { error: "Escribe un motivo para cancelar la cita." };
+  if (typeof reason !== "string" || !reason.trim()) return { error: "Escribe un motivo para cancelar la cita." };
   try {
-    await appointmentGateway.cancel(citaId, reason);
+    await appointmentGateway.cancel(citaId, reason.trim());
     revalidatePath("/agenda");
     revalidatePath("/hojas");
     return { ok: true };
   } catch (error) {
-    if (code(error) === "PN001") return { error: "La cita no existe." };
-    if (code(error) === "PV001") return { error: "Escribe un motivo para cancelar la cita." };
+    const errorCode = code(error);
+    if (errorCode === "PA001") return { error: "No tienes permiso para cancelar esta cita." };
+    if (errorCode === "PN001") return { error: "La cita no existe." };
+    if (errorCode === "PV001") return { error: "Escribe un motivo para cancelar la cita." };
+    console.error("Appointment cancellation failed.", error);
     return { error: "No se pudo cancelar la cita." };
   }
 }

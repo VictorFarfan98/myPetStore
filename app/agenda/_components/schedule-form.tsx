@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, CalendarPlus, CheckCircle2, Wand2 } from "lucide-react";
-import { hasGroomerConflict } from "@/lib/domain/appointment-rules";
+import { canTransitionStatus, hasGroomerConflict } from "@/lib/domain/appointment-rules";
 import { dateInGuatemala, todayInGuatemala } from "@/lib/domain/date-time";
 import { buildReminderMessage } from "@/lib/domain/reminder-formatting";
 import { mapCustomer, mapPet } from "@/lib/app-data-mappers";
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Textarea } from "@/components/ui/textarea";
+import { getAppointmentDetails } from "../_lib/appointment-details";
 
 const sourceValues: Record<Appointment["source"], string> = {
   phone: "telefono",
@@ -35,7 +37,7 @@ export function ScheduleForm({
   initialDate?: string;
   initialTime?: string;
   appointment?: Appointment;
-  onSaved?: () => void;
+  onSaved?: (outcome: "saved" | "cancelled") => void;
 }) {
   const [availablePets, setAvailablePets] = useState(data.pets);
   const [availableCustomers, setAvailableCustomers] = useState(data.customers);
@@ -48,6 +50,10 @@ export function ScheduleForm({
   const [source, setSource] = useState(sourceValues[appointment?.source ?? "walk_in"]);
   const [message, setMessage] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [confirmingCancellation, setConfirmingCancellation] = useState(false);
+  const cancellationPending = useRef(false);
+  const appointmentDetails = appointment && getAppointmentDetails(data, appointment);
+  const appointmentSummary = appointmentDetails && `${appointmentDetails.pet?.name ?? "Mascota no disponible"} · ${appointmentDetails.branch?.name ?? "Sucursal no disponible"}`;
   const primaryServices = data.services.filter((service) => !service.additional);
 
   const selectedService = primaryServices.find((service) => service.id === serviceId) ?? primaryServices[0];
@@ -106,7 +112,7 @@ export function ScheduleForm({
     const result = appointment ? await updateCita(formData) : await createCita(formData);
     setIsPending(false);
     if (result.error) return setMessage(result.error);
-    onSaved?.();
+    onSaved?.("saved");
   }
 
   async function remove() {
@@ -117,23 +123,53 @@ export function ScheduleForm({
     const result = await deleteCita(formData);
     setIsPending(false);
     if (result.error) return setMessage(result.error);
-    onSaved?.();
+    onSaved?.("saved");
   }
 
-  async function cancel() {
-    if (!appointment) return;
-    const reason = window.prompt("Indica el motivo de la cancelación:");
-    if (reason === null) return;
-    if (!reason.trim()) return setMessage("Escribe un motivo para cancelar la cita.");
-    const formData = new FormData();
+  async function cancel(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!appointment || cancellationPending.current) return;
+    const dialog = event.currentTarget.closest("dialog");
+    const formData = new FormData(event.currentTarget);
+    const reason = String(formData.get("motivo") ?? "").trim();
+    if (!reason) return setMessage("Escribe un motivo para cancelar la cita.");
     formData.set("cita_id", String(appointment.id));
     formData.set("motivo", reason);
+    cancellationPending.current = true;
     setIsPending(true);
     setMessage("");
-    const result = await cancelCita(formData);
-    setIsPending(false);
-    if (result.error) return setMessage(result.error);
-    onSaved?.();
+    const result = await cancelCita(formData).catch(() => ({ error: "No se pudo cancelar la cita." }));
+    if (result.error) {
+      cancellationPending.current = false;
+      setIsPending(false);
+      setMessage(result.error);
+      return;
+    }
+    dialog?.close();
+    onSaved?.("cancelled");
+  }
+
+  if (confirmingCancellation) {
+    return (
+      <form noValidate onSubmit={cancel}>
+        <h2 className="text-xl font-semibold text-ink">Cancelar cita</h2>
+        <p className="mt-1 text-sm text-slate-600">{appointmentSummary}</p>
+        <Label className="mt-4 grid gap-2">
+          Motivo de cancelación
+          <Textarea autoFocus disabled={isPending} name="motivo" placeholder="Ej. Cita duplicada" required />
+        </Label>
+        {message && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{message}</p>}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button className="border-amber-200 text-amber-800 hover:bg-amber-50" disabled={isPending} type="submit" variant="outline">
+            {isPending ? "Cancelando…" : "Confirmar cancelación"}
+          </Button>
+          <Button disabled={isPending} type="button" variant="ghost" onClick={() => {
+            setConfirmingCancellation(false);
+            setMessage("");
+          }}>Volver</Button>
+        </div>
+      </form>
+    );
   }
 
   return (
@@ -141,9 +177,14 @@ export function ScheduleForm({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-ink">{appointment ? "Editar cita" : "Nueva cita"}</h2>
-          <p className="text-sm text-slate-500">Registra la cita y su canal de origen.</p>
+          <p className="text-sm text-slate-500">{appointmentSummary ?? "Registra la cita y su canal de origen."}</p>
         </div>
-        <CalendarPlus className="h-5 w-5 text-jade" aria-hidden="true" />
+        {appointment && canTransitionStatus(appointment.status, "cancelled") ? (
+          <Button className="border-amber-200 text-amber-800 hover:bg-amber-50" disabled={isPending} type="button" variant="outline" onClick={() => {
+            setMessage("");
+            setConfirmingCancellation(true);
+          }}>Cancelar cita</Button>
+        ) : <CalendarPlus className="h-5 w-5 text-jade" aria-hidden="true" />}
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -229,7 +270,6 @@ export function ScheduleForm({
       <input name="fin_programado" type="hidden" value={endIso} readOnly />
       <div className="mt-5 flex flex-wrap gap-3">
         <Button className="bg-jade text-white hover:bg-jade/90" disabled={isPending} type="submit">{isPending ? "Guardando..." : appointment ? "Guardar cambios" : "Crear cita"}</Button>
-        {appointment && <Button className="border-amber-200 text-amber-800 hover:bg-amber-50" disabled={isPending} type="button" variant="outline" onClick={cancel}>Cancelar cita</Button>}
         {appointment && <Button className="border-red-200 text-red-700 hover:bg-red-50" disabled={isPending} type="button" variant="outline" onClick={remove}>Desactivar</Button>}
       </div>
       {message && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{message}</p>}

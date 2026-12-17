@@ -112,7 +112,7 @@ function buildEvent(data: AppData, appointment: Appointment): GroomingCalendarEv
   const { branch, pet, services, groomer } = getAppointmentDetails(data, appointment);
   return {
     id: appointment.id,
-    title: `${pet?.name ?? "Mascota no disponible"} · ${groomer?.name ?? "Groomer no asignado"} · ${branch?.name ?? "Sucursal no disponible"} · ${services.map((service) => service.name).join(", ") || "Servicio no disponible"}`,
+    title: `${appointment.status === "cancelled" ? "Cancelada · " : ""}${pet?.name ?? "Mascota no disponible"} · ${groomer?.name ?? "Groomer no asignado"} · ${branch?.name ?? "Sucursal no disponible"} · ${services.map((service) => service.name).join(", ") || "Servicio no disponible"}`,
     start: calendarDateInGuatemala(appointment.scheduledStart),
     end: calendarDateInGuatemala(appointment.scheduledEnd),
     appointment,
@@ -138,10 +138,13 @@ export function AgendaCalendar({
   const [selectedGroomerId, setSelectedGroomerId] = useState<number | "all">("all");
   const [selectedDate, setSelectedDate] = useState(new Date(`${initialDate}T12:00:00`));
   const [requestedView, setRequestedView] = useState<View>();
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [notice, setNotice] = useState("");
   const selectedView = requestedView ?? initialView ?? (desktopLayout ? "week" : "day");
   const [modalState, setModalState] = useState<{ date: string; time: string; appointment?: Appointment } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const modalOpen = Boolean(modalState);
+  const modalTitle = modalState?.appointment?.status === "cancelled" ? "Cita cancelada" : modalState?.appointment ? "Editar cita" : "Nueva cita";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -166,15 +169,17 @@ export function AgendaCalendar({
       data.appointments
         .filter((appointment) => selectedBranchId === "all" || appointment.branchId === selectedBranchId)
         .filter((appointment) => selectedGroomerId === "all" || appointment.groomerId === selectedGroomerId)
+        .filter((appointment) => showCancelled || appointment.status !== "cancelled")
         .map((appointment) => buildEvent(data, appointment)),
-    [data, selectedBranchId, selectedGroomerId]
+    [data, selectedBranchId, selectedGroomerId, showCancelled]
   );
 
   const calendarEventStyle: EventPropGetter<GroomingCalendarEvent> = (event) => ({
-    style: eventStyle(event.groomerColor)
+    style: eventStyle(event.appointment.status === "cancelled" ? "#64748b" : event.groomerColor)
   });
 
   const openAppointmentModal = (date: Date, appointment?: Appointment) => {
+    setNotice("");
     setModalState({
       date: dateForInput(date),
       time: timeForInput(date),
@@ -279,6 +284,10 @@ export function AgendaCalendar({
               value={dateForInput(selectedDate)}
               onChange={(event) => updateCalendar(new Date(`${event.target.value}T12:00:00-06:00`))}
             />
+            <label className="flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-slate-700">
+              <input className="focus-ring h-4 w-4 accent-jade" type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} />
+              Mostrar canceladas
+            </label>
             <Button
               className="min-h-11 text-sm shadow-panel"
               variant="secondary"
@@ -350,6 +359,8 @@ export function AgendaCalendar({
         </Card>
       </div>
 
+      <div role="status" className={notice ? "mx-3 mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900" : "sr-only"}>{notice}</div>
+
       {modalState && (
         <dialog
           ref={dialogRef}
@@ -359,7 +370,7 @@ export function AgendaCalendar({
         >
           <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <p id="appointment-dialog-title" className="text-xs font-semibold uppercase tracking-wide text-jade">{modalState.appointment ? "Editar cita" : "Nueva cita"}</p>
+              <p id="appointment-dialog-title" className="text-xs font-semibold uppercase tracking-wide text-jade">{modalTitle}</p>
               <h2 className="text-xl font-semibold text-ink">
                 {modalState.date} · {modalState.time}
               </h2>
@@ -376,13 +387,14 @@ export function AgendaCalendar({
             </Button>
           </div>
           <ScheduleForm
-            key={`${modalState.date}-${modalState.time}`}
+            key={modalState.appointment?.id ?? `${modalState.date}-${modalState.time}`}
             data={data}
             initialDate={modalState.date}
             initialTime={modalState.time}
             appointment={modalState.appointment}
-            onSaved={() => {
-              dialogRef.current?.close();
+            onSaved={(outcome) => {
+              if (outcome === "cancelled") setNotice("Cita cancelada.");
+              else dialogRef.current?.close();
               startRefreshing(() => router.refresh());
             }}
           />

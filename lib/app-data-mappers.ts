@@ -48,9 +48,9 @@ export function normalizeRole(value: string | null | undefined): Role {
 }
 
 export function normalizeStatus(cita: Pick<CitaRow, "estado">, registro?: Pick<RegistroServicioRow, "estado">): AppointmentStatus {
+  if (cita.estado === "cancelada") return "cancelled";
   if (registro?.estado === "completado" || cita.estado === "atendida") return "completed";
   if (registro?.estado === "en_progreso") return "in_progress";
-  if (cita.estado === "cancelada") return "cancelled";
   if (cita.estado === "no_asistio") return "no_show";
   return "scheduled";
 }
