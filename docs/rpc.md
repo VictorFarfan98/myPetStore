@@ -227,6 +227,14 @@ const { data, error } = await supabase.rpc('pagos_reemplazar_lista', {
 
 La función desactiva los pagos activos anteriores, inserta los nuevos y recalcula monto_pagado. El registro sincroniza precio_base y monto_final con el servicio principal, los servicios adicionales y el descuento guardados en la hoja. En un servicio completado, solo administrador o propietario puede modificar la lista y la suma debe coincidir exactamente con monto_final.
 
+The Hojas checkout uses `pagos_confirmar_hoja(p_registro_servicio_id BIGINT, p_pagos JSONB, p_motivo TEXT DEFAULT NULL)`. It delegates to the existing payment workflow and rolls back if the paid amount differs from the final amount under the sheet lock. The final amount includes the antipulgas subtotal.
+
+### Flea treatments
+
+- `antipulgas_registrar(p_id UUID, p_registro_servicio_id BIGINT, p_mascota_id BIGINT, p_tipo TEXT, p_producto TEXT, p_proxima_aplicacion DATE, p_precio NUMERIC)` registers a treatment for an active, unpaid sheet in an accessible branch. The server supplies the timestamp. The next date must follow the application date in `America/Guatemala`. The price accepts two decimal places, including zero. Retrying an identical request with the same ID and staff session leaves the original entry in place.
+- `antipulgas_listar_por_hojas(p_registro_ids BIGINT[])` returns treatment details and prices for sheets in accessible branches.
+- `antipulgas_listar_por_mascota(p_mascota_id BIGINT, p_antes_de TIMESTAMPTZ DEFAULT NULL, p_antes_id UUID DEFAULT NULL)` returns up to 11 entries ordered by application timestamp and ID descending. Mascotas displays 10 entries and uses the last displayed timestamp and ID to load older entries. The response contains treatment details and dates.
+
 Completar un servicio
 
 registros_servicio_completar recibe la información final, los montos y la lista completa de pagos. PostgreSQL verifica que el precio base y los servicios adicionales coincidan con las configuraciones activas, valida la fórmula final, el cupón, las fotos, la firma y la suma de pagos, y realiza todo en una sola transacción.

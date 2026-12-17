@@ -3,11 +3,14 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ClipboardCheck, LoaderCircle, X } from "lucide-react";
-import type { AppData, AppointmentStatus } from "@/lib/domain/types";
-import { todayInGuatemala } from "@/lib/domain/date-time";
+import type { AppointmentStatus } from "@/lib/domain/types";
+import { dateInGuatemala, formatCalendarDate, todayInGuatemala } from "@/lib/domain/date-time";
+import { fleaTreatmentLabels } from "@/lib/labels";
 import { cancelCita } from "@/app/agenda/actions";
 import { loadHojaPhotos } from "../service-record-actions";
 import { CompletionForm } from "./completion-form";
+import { FleaTreatmentForm } from "./flea-treatment-form";
+import type { HojasData } from "./types/HojasData";
 import { PaymentEditor } from "./payment-editor";
 import { RatingModal } from "./rating-modal";
 import { ServiceSheetForm } from "./service-sheet-form";
@@ -35,7 +38,7 @@ export function HojasBrowser({
   historyPage,
   historyPageSize
 }: {
-  data: AppData;
+  data: HojasData;
   initialView: "today" | "history";
   initialDate: string;
   initialBranchId: number | null;
@@ -45,6 +48,7 @@ export function HojasBrowser({
   const [openId, setOpenId] = useState<number | null>(null);
   const [completionOpenId, setCompletionOpenId] = useState<number | null>(null);
   const [paymentOpenId, setPaymentOpenId] = useState<number | null>(null);
+  const [fleaTreatmentOpenId, setFleaTreatmentOpenId] = useState<number | null>(null);
   const [savedMessage, setSavedMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [appointmentActionId, setAppointmentActionId] = useState<number | null>(null);
@@ -124,7 +128,7 @@ export function HojasBrowser({
     form.set("cita_id", String(appointmentId));
     form.set("motivo", reason);
     setAppointmentActionId(appointmentId); setActionError("");
-    setOpenId(null); setCompletionOpenId(null); setPaymentOpenId(null);
+    setOpenId(null); setCompletionOpenId(null); setPaymentOpenId(null); setFleaTreatmentOpenId(null);
     const result = await cancelCita(form);
     setAppointmentActionId(null);
     if (result.error) return setActionError(result.error);
@@ -154,6 +158,10 @@ export function HojasBrowser({
       const editable = !cancelled && (!record || (record.outcome === "en_progreso" && !readyForPayment));
       const canComplete = !cancelled && Boolean(record && record.outcome === "en_progreso" && !readyForPayment);
       const hasRecordedPayment = Boolean(record && (Number(record.paidAmount) > 0 || data.payments?.some((payment) => payment.recordId === record.id)));
+      const canRegisterFleaTreatment = Boolean(
+        pet && record?.outcome === "en_progreso" && !hasRecordedPayment && !data.closedAppointmentIds.includes(appointment.id)
+      );
+      const fleaTreatments = record ? data.fleaTreatmentsByRecord[record.id] : undefined;
       const canRegisterPayment = !cancelled && readyForPayment && record?.outcome === "en_progreso" && !hasRecordedPayment;
       const canCancel = !["cancelled", "completed", "in_progress", "checked_in", "no_show"].includes(appointment.status);
       const actionPending = appointmentActionId === appointment.id;
@@ -164,7 +172,69 @@ export function HojasBrowser({
           setRating({ recordId: result.recordId, groomerName: groomerById.get(result.groomerId ?? 0)?.name ?? "el groomer" });
         } else setSavedMessage("La hoja de servicio se guardó correctamente.");
       };
-      return <Card key={appointment.id} className="p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-jade" /><h2 className="text-xl font-semibold text-ink">{pet?.name}</h2></div><p className="mt-1 text-sm text-slate-500">{customer?.name} · {new Date(appointment.scheduledStart).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" })}</p><p className="mt-1 text-sm text-slate-600">{record ? `Hoja #${record.id}` : "Hoja pendiente de ingreso"} <Badge variant="outline" className={`ml-1 border-transparent ${state.className}`}>{cancelled ? state.label : record ? state.label : "Pendiente"}</Badge></p></div><div className="flex flex-wrap gap-2">{!cancelled && hasRecordedPayment && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-800">Pagos registrados</Badge>}{canRegisterPayment && <Button className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" disabled={isRefreshing} onClick={() => { setPaymentOpenId(paymentOpenId === appointment.id ? null : appointment.id); setOpenId(null); setCompletionOpenId(null); }} size="sm" type="button" variant="outline">{paymentOpenId === appointment.id ? "Cerrar pagos" : "Registrar pagos"}</Button>}{editable ? <Button className="border-slate-300 text-slate-700" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setOpenId(openId === appointment.id ? null : appointment.id); setPaymentOpenId(null); setCompletionOpenId(null); }} size="sm" type="button" variant="outline">{openId === appointment.id ? "Cerrar" : record ? "Editar hoja" : "Llenar hoja"}</Button> : <span className={`rounded-lg px-3 py-2 text-sm font-semibold ${state.className}`}>{state.label}</span>}{canComplete && <Button className="border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setCompletionOpenId(completionOpenId === appointment.id ? null : appointment.id); setOpenId(null); setPaymentOpenId(null); }} size="sm" type="button" variant="outline">{completionOpenId === appointment.id ? "Cerrar" : "Completar servicio"}</Button>}{canCancel && <Button className="gap-2 border-amber-200 text-amber-800 hover:bg-amber-50" disabled={actionPending} onClick={() => void cancelAppointment(appointment.id)} size="sm" type="button" variant="outline">{actionPending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{actionPending ? "Procesando..." : "Cancelar cita"}</Button>}</div></div>{canRegisterPayment && paymentOpenId === appointment.id && record && <PaymentEditor data={data} record={record} totalAmount={record.finalAmount} methods={data.paymentMethods ?? []} payments={data.payments ?? []} onClose={() => setPaymentOpenId(null)} onRefresh={refreshPage} />}{openId === appointment.id && editable && <ServiceSheetForm data={data} appointmentId={appointment.id} record={recordWithPhotos} photosLoading={photosLoading} canDelete onClose={() => setOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}{completionOpenId === appointment.id && canComplete && record && <CompletionForm data={data} appointmentId={appointment.id} record={recordWithPhotos ?? record} photosLoading={photosLoading} onClose={() => setCompletionOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}</Card>;
+      return (
+        <Card key={appointment.id} className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-jade" /><h2 className="text-xl font-semibold text-ink">{pet?.name}</h2></div>
+              <p className="mt-1 text-sm text-slate-500">{customer?.name} · {new Date(appointment.scheduledStart).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guatemala" })}</p>
+              <p className="mt-1 text-sm text-slate-600">{record ? `Hoja #${record.id}` : "Hoja pendiente de ingreso"} <Badge variant="outline" className={`ml-1 border-transparent ${state.className}`}>{cancelled ? state.label : record ? state.label : "Pendiente"}</Badge></p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!cancelled && hasRecordedPayment && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-800">Pagos registrados</Badge>}
+              {canRegisterPayment && <Button className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" disabled={isRefreshing} onClick={() => { setPaymentOpenId(paymentOpenId === appointment.id ? null : appointment.id); setOpenId(null); setCompletionOpenId(null); setFleaTreatmentOpenId(null); }} size="sm" type="button" variant="outline">{paymentOpenId === appointment.id ? "Cerrar pagos" : "Registrar pagos"}</Button>}
+              {canRegisterFleaTreatment && (
+                <Button className="border-slate-300 text-slate-700" aria-expanded={fleaTreatmentOpenId === appointment.id} disabled={isRefreshing} size="sm" type="button" variant="outline" onClick={() => {
+                  setFleaTreatmentOpenId(fleaTreatmentOpenId === appointment.id ? null : appointment.id);
+                  setOpenId(null);
+                  setCompletionOpenId(null);
+                  setPaymentOpenId(null);
+                  setActionError("");
+                }}>
+                  {fleaTreatmentOpenId === appointment.id ? "Cerrar antipulgas" : "Registrar antipulgas"}
+                </Button>
+              )}
+              {editable ? <Button className="border-slate-300 text-slate-700" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setOpenId(openId === appointment.id ? null : appointment.id); setPaymentOpenId(null); setCompletionOpenId(null); setFleaTreatmentOpenId(null); }} size="sm" type="button" variant="outline">{openId === appointment.id ? "Cerrar" : record ? "Editar hoja" : "Llenar hoja"}</Button> : <span className={`rounded-lg px-3 py-2 text-sm font-semibold ${state.className}`}>{state.label}</span>}
+              {canComplete && <Button className="border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100" onClick={() => { setLoadingPhotoRecordId(record && !photosByRecord[record.id] ? record.id : null); setCompletionOpenId(completionOpenId === appointment.id ? null : appointment.id); setOpenId(null); setPaymentOpenId(null); setFleaTreatmentOpenId(null); }} size="sm" type="button" variant="outline">{completionOpenId === appointment.id ? "Cerrar" : "Completar servicio"}</Button>}
+              {canCancel && <Button className="gap-2 border-amber-200 text-amber-800 hover:bg-amber-50" disabled={actionPending} onClick={() => void cancelAppointment(appointment.id)} size="sm" type="button" variant="outline">{actionPending && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}{actionPending ? "Procesando..." : "Cancelar cita"}</Button>}
+            </div>
+          </div>
+          {!!fleaTreatments?.length && (
+            <section className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-700">
+              <h3 className="font-semibold text-ink">Antipulgas</h3>
+              <ul className="mt-2 space-y-2">
+                {fleaTreatments.map((entry) => (
+                  <li key={entry.id}>
+                    <p className="font-medium">{fleaTreatmentLabels[entry.kind]} · {entry.product} · {entry.price.toLocaleString("es-GT", { style: "currency", currency: "GTQ" })}</p>
+                    <p>Aplicación {formatCalendarDate(dateInGuatemala(entry.appliedAt))} · Próxima {formatCalendarDate(entry.nextApplicationDate)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {canRegisterFleaTreatment && fleaTreatmentOpenId === appointment.id && record && pet && (
+            <FleaTreatmentForm
+              key={record.id}
+              recordId={record.id}
+              petId={pet.id}
+              onClose={() => setFleaTreatmentOpenId(null)}
+              onSaved={() => {
+                setFleaTreatmentOpenId(null);
+                setSavedMessage("La aplicación antipulgas se guardó correctamente.");
+                refreshPage();
+              }}
+              onInvalidated={(error) => {
+                setFleaTreatmentOpenId(null);
+                setActionError(error);
+                refreshPage();
+              }}
+            />
+          )}
+          {canRegisterPayment && paymentOpenId === appointment.id && record && <PaymentEditor data={data} record={record} totalAmount={record.finalAmount} methods={data.paymentMethods ?? []} payments={data.payments ?? []} onClose={() => setPaymentOpenId(null)} onRefresh={refreshPage} />}
+          {openId === appointment.id && editable && <ServiceSheetForm data={data} appointmentId={appointment.id} record={recordWithPhotos} photosLoading={photosLoading} canDelete onClose={() => setOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}
+          {completionOpenId === appointment.id && canComplete && record && <CompletionForm data={data} appointmentId={appointment.id} record={recordWithPhotos ?? record} photosLoading={photosLoading} onClose={() => setCompletionOpenId(null)} onSaved={onSaved} onRefresh={refreshPage} />}
+        </Card>
+      );
     })}</div>
     {!appointments.length && <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">No hay hojas para los filtros seleccionados.</div>}
     {view === "history" && totalPages > 1 && <div className="mt-5 flex items-center justify-between"><Button disabled={historyPage <= 1} onClick={() => router.push(`/hojas?view=history&page=${historyPage - 1}${branchId === "all" ? "" : `&sucursal_id=${branchId}`}`)} size="sm" type="button" variant="outline">Anterior</Button><span className="text-sm text-slate-500">Página {historyPage} de {totalPages}</span><Button disabled={historyPage >= totalPages} onClick={() => router.push(`/hojas?view=history&page=${historyPage + 1}${branchId === "all" ? "" : `&sucursal_id=${branchId}`}`)} size="sm" type="button" variant="outline">Siguiente</Button></div>}

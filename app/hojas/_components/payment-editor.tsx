@@ -8,10 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-function hasActionError(result: unknown): result is { error: string } {
-  return typeof result === "object" && result !== null && "error" in result && typeof result.error === "string";
-}
-
 export function PaymentEditor({ data, record, totalAmount, methods, payments, onClose, onRefresh }: { data: AppData; record: GroomingRecord; totalAmount?: string; methods: NonNullable<AppData["paymentMethods"]>; payments: NonNullable<AppData["payments"]>; onClose: () => void; onRefresh: () => void }) {
   const [message, setMessage] = useState("");
   const [couponName, setCouponName] = useState(record.couponId ? "Consultando..." : "Sin cupón");
@@ -46,7 +42,11 @@ export function PaymentEditor({ data, record, totalAmount, methods, payments, on
     setPending(true); setMessage("");
     try {
       const result = await savePayments(new FormData(event.currentTarget));
-      if (hasActionError(result)) return setMessage(result.error);
+      if (result.error) {
+        setMessage(result.error);
+        if (result.refresh) onRefresh();
+        return;
+      }
       onClose();
       onRefresh();
     } catch {

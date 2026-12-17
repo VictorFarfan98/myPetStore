@@ -65,6 +65,9 @@ export async function savePayments(formData: FormData) {
     });
     if (code(error) === "PA001") return { error: "No tienes permiso para modificar los pagos." };
     if (code(error) === "PN001") return { error: "La hoja de servicio no existe." };
+    if (code(error) === "PE001" || (error instanceof Error && error.message === "PAGOS_EXCEDEN_MONTO_FINAL")) {
+      return { error: "El pago no coincide con el total actualizado. Revisa los montos de la hoja.", refresh: true };
+    }
     return { error: "No se pudieron guardar los pagos." };
   }
 }

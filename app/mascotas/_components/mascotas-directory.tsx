@@ -14,6 +14,7 @@ import { formatGuatemalaDateTime } from "@/lib/domain/date-time";
 import { sizeLabels, speciesLabels } from "@/lib/labels";
 import type { MascotaHistoryItem, MascotasPageData, Pet } from "@/lib/domain/types";
 import { deleteMascota, getMascotaHistory } from "../actions";
+import { PetFleaTreatmentHistory } from "./pet-flea-treatment-history";
 
 export function MascotasDirectory({ data, page, initialQuery, onEdit, onMessage }: { data: MascotasPageData; page: number; initialQuery: string; onEdit: (pet: Pet) => void; onMessage: (message: { text: string; error: boolean }) => void }) {
   const [query, setQuery] = useState(initialQuery);
@@ -99,6 +100,7 @@ export function MascotasDirectory({ data, page, initialQuery, onEdit, onMessage 
                 <Card className="border-0 bg-white p-3 text-sm text-slate-700 shadow-none"><p className="font-semibold text-ink">Comportamiento</p><p className="mt-1">{pet.behaviorNotes}</p></Card>
               </div>
               {history && <Card className="mt-4 border-0 bg-white p-3 shadow-none"><p className="font-semibold text-ink">Historial de servicios</p><div className="mt-3 overflow-hidden rounded-lg border border-slate-200"><Table><TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Servicio</TableHead><TableHead>Estado</TableHead><TableHead>Entrega</TableHead><TableHead>Fotos</TableHead><TableHead>Detalle</TableHead></TableRow></TableHeader><TableBody>{history.map((appointment) => <TableRow key={appointment.id}><TableCell>{formatGuatemalaDateTime(appointment.scheduledStart)}</TableCell><TableCell><p>{appointment.serviceName} · {appointment.groomerName}</p><p className="mt-1 text-xs text-slate-500">{appointment.branchName}</p></TableCell><TableCell><Badge variant="outline">{appointment.status}</Badge></TableCell><TableCell><Badge variant="outline" className={`gap-1 border-transparent ${appointment.hasSignature ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{appointment.hasSignature ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <PenLine className="h-3.5 w-3.5" aria-hidden="true" />}{appointment.hasSignature ? "Firmado" : "Firma pendiente"}</Badge></TableCell><TableCell><Badge variant="secondary" className="gap-1"><Camera className="h-3.5 w-3.5" aria-hidden="true" />{appointment.hasPhotos ? "Fotos" : "Sin fotos"}</Badge></TableCell><TableCell className="whitespace-normal"><div className="space-y-1 text-sm"><p><span className="font-semibold">Indicaciones:</span> {appointment.notes || "Sin indicaciones"}</p><p><span className="font-semibold">Resultado:</span> {appointment.outcome}</p></div></TableCell></TableRow>)}</TableBody></Table></div></Card>}
+                <PetFleaTreatmentHistory petId={pet.id} />
               </Card>
             </article>
           ))}
