@@ -8,7 +8,7 @@ import { deleteHoja, saveHoja } from "../service-record-actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PhotoPreviews } from "./photo-previews";
+import { PhotoPreviews } from "@/components/service-photos/photo-previews";
 import { ServicePhotoInput } from "./service-photo-input";
 import { SignaturePad } from "./signature-pad";
 
