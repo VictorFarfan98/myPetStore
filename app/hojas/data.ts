@@ -17,6 +17,7 @@ import {
 } from "@/lib/app-data-mappers";
 import { createUserSupabaseClient } from "@/lib/supabase/server";
 import { unwrapRpcResult } from "@/lib/rpc/core";
+import { listFleaTreatmentsByRecord } from "@/lib/rpc/antipulgas";
 import { citasObtenerAgenda } from "@/lib/rpc/citas";
 import { configuracionSistemaObtener } from "@/lib/rpc/configuracion_sistema";
 import { metodosPagoListar } from "@/lib/rpc/metodos_pago";
@@ -28,7 +29,10 @@ import { sucursalesListar } from "@/lib/rpc/sucursales";
 import { tamanosListar } from "@/lib/rpc/tamanos";
 import { usuariosListar, usuariosObtenerPerfilActual } from "@/lib/rpc/usuarios";
 import { usuariosSucursalesListar } from "@/lib/rpc/usuarios_sucursales";
-import type { AppData, SystemRole } from "@/lib/domain/types";
+import type { SystemRole } from "@/lib/domain/types";
+import type { FleaTreatment } from "@/lib/domain/types/FleaTreatment";
+import { fleaTreatmentLabels } from "@/lib/labels";
+import type { HojasData } from "./_components/types/HojasData";
 import type { ClienteRow, CitaAgendaRow, CitaRow, MascotaRow, PagoRow, RegistroServicioRow } from "@/lib/infrastructure/rpc/types";
 
 function addDays(date: Date, days: number) {
@@ -114,7 +118,7 @@ async function loadHistoryReferences(appointments: CitaRow[], sizeById: Map<numb
   };
 }
 
-export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string } = {}): Promise<AppData> {
+export async function getHojasData(options: { recordsLimit?: number; recordsOffset?: number; recordsBranchId?: number | null; recordsDate?: string } = {}): Promise<HojasData> {
   try {
     const [branchesResult, usersResult, groomersResult, assignmentsResult, sizesResult, servicesResult, pricesResult, paymentMethodsResult, appointmentsResult, recordsResult, profileResult, configResult] = await Promise.all([
       sucursalesListar(null, 0),
@@ -144,7 +148,14 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
     const pricesRows = unwrapRpcResult(pricesResult).datos;
     const paymentMethodRows = unwrapRpcResult(paymentMethodsResult).datos;
     const recordsRows = unwrapRpcResult(recordsResult).datos;
-    const appointmentsRows = appointmentsResult?.appointments ?? await loadHistoryAppointments(recordsRows);
+    const [appointmentsRows, fleaTreatments] = await Promise.all([
+      appointmentsResult?.appointments ?? loadHistoryAppointments(recordsRows),
+      listFleaTreatmentsByRecord(recordsRows.map((record) => record.id))
+    ]);
+    const fleaTreatmentsByRecord: Record<number, FleaTreatment[]> = {};
+    for (const treatment of fleaTreatments) {
+      (fleaTreatmentsByRecord[treatment.recordId] ??= []).push(treatment);
+    }
     const profile = unwrapRpcResult(profileResult);
     const config = unwrapRpcResult(configResult);
     const branches = branchesRows.filter((branch) => branch.activo).map(mapBranch);
@@ -207,7 +218,21 @@ export async function getHojasData(options: { recordsLimit?: number; recordsOffs
       paymentMethods: mapPaymentMethods(paymentMethodRows),
       payments: mapPayments(payments),
       appointments,
-      groomingRecords,
+      groomingRecords: groomingRecords.map((record) => ({
+        ...record,
+        serviceItems: [
+          ...(record.serviceItems ?? []),
+          ...(fleaTreatmentsByRecord[record.id] ?? []).map((entry) => ({
+            name: `Antipulgas · ${fleaTreatmentLabels[entry.kind]} · ${entry.product}`,
+            price: entry.price.toFixed(2)
+          }))
+        ]
+      })),
+      fleaTreatmentsByRecord,
+      closedAppointmentIds: appointmentsRows.filter((appointment) =>
+        !appointment.activo || appointment.estado === "cancelada" || appointment.estado === "no_asistio"
+      )
+        .map((appointment) => appointment.id),
       groomingRecordsTotal: recordsResult.data?.total,
       reminderLogs: []
     };

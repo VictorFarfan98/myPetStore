@@ -23,6 +23,7 @@ export type RegistroServicioRow = {
   precio_base: string | null;
   descuento_cupon: string | null;
   monto_final: string | null;
+  monto_antipulgas?: number | string;
   monto_pagado: string | null;
   heridas_visibles: boolean;
   raspones: boolean;

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { Label } from "@/components/ui/label";
 import { isServicePhoto, servicePhotoTypes } from "@/lib/infrastructure/storage";
-import { PhotoPreviews } from "./photo-previews";
+import { PhotoPreviews } from "@/components/service-photos/photo-previews";
 
 const pickerLabelClass = "inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
 

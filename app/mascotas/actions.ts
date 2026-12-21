@@ -124,6 +124,7 @@ export async function getMascotaHistory(petId: number): Promise<{ history?: Masc
       const groomer = appointment.peluquero as Record<string, unknown> | undefined;
       return {
         id: Number(appointment.id),
+        recordId: record?.id == null ? null : Number(record.id),
         scheduledStart: String(appointment.inicio_programado),
         status: historyStatusLabels[String(appointment.estado)] ?? String(appointment.estado),
         branchName: String(branch?.nombre ?? ""),

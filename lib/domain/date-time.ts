@@ -27,6 +27,11 @@ export function dateInGuatemala(value: Date | string) {
   }).format(new Date(value));
 }
 
+export function formatCalendarDate(value: string) {
+  return new Intl.DateTimeFormat("es-GT", { timeZone: "UTC", dateStyle: "medium" })
+    .format(new Date(`${value}T00:00:00Z`));
+}
+
 export function calendarDateInGuatemala(value: Date | string) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Guatemala",

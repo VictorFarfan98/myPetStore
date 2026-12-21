@@ -1,5 +1,7 @@
 import type { AppointmentSource, AppointmentStatus, PetSize, Role, Species } from "./domain/types";
 
+export const fleaTreatmentLabels = { collar: "Collar", pastilla: "Pastilla", pipeta: "Pipeta" };
+
 export const roleLabels: Record<Role, string> = {
   manager: "Gerencia",
   staff: "Atencion",

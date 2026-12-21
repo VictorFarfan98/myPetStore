@@ -20,6 +20,9 @@ Each feature loads its own server-side data through dedicated Supabase RPC calls
 
 Hojas usa `citas_obtener_agenda` y `registros_servicio_listar_por_rango` para limitar la vista por fecha y sucursal; el historial conserva la paginación de `registros_servicio_listar`.
 Hojas and Agenda use the branch access configured in Equipo, including when a groomer covers another branch.
+Flea treatment applications are stored in `aplicaciones_antipulgas`. Each entry records the pet, source sheet, branch, staff member, product, application timestamp, next date, and price in GTQ. The table uses RLS and staff access is through the RPCs. Service sheets use branch access, while the pet history follows the existing active-pet and active-customer visibility rules and omits prices.
+
+Registering a treatment updates the sheet and audit log in the same transaction. The sheet stores the derived `monto_antipulgas` subtotal and includes it in `monto_final`. Existing grooming coupons and promotions use the grooming subtotal. Registration and checkout serialize on the sheet, and registration stops after payment has been recorded, including an active zero-value payment. Soft-deleting the sheet preserves the pet's application history.
 Paquetes usa `paquetes_listar` con paginación; cada paquete incluye solo las cinco asignaciones más recientes y el total de asignaciones.
 
 Las búsquedas de clientes y mascotas usan índices `pg_trgm` parciales sobre registros activos para mantener el rendimiento de `ILIKE` cuando crezca el volumen.
